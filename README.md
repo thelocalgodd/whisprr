@@ -112,5 +112,10 @@ It would also need key management on each device. That change is too large for t
 
 ## Secrets
 
-Never commit `.env` files. Older commits in this repository contain database credentials.
-Treat those credentials as public and replace them. Their removal in a later commit does not clear the history.
+Never commit `.env` files.
+Early commits contained database credentials. The author replaced them and removed them from the Git history.
+
+## Paper
+
+[paper/whisprr.pdf](paper/whisprr.pdf) describes the design, the audit and the evaluation. [paper/web](paper/web) has the web page.
+`paper/build.sh` builds both from `paper/whisprr.tex`. It needs tectonic, pandoc 3 and poppler.
