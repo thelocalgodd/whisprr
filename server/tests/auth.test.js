@@ -1,21 +1,16 @@
 const request = require('supertest');
-const mongoose = require('mongoose');
 const { app } = require('../src/server');
+const { connect, disconnect } = require('./helpers');
 const User = require('../src/models/User');
 
 describe('Authentication Endpoints', () => {
-  beforeAll(async () => {
-    const MONGODB_URI = process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/whisprr_test';
-    await mongoose.connect(MONGODB_URI);
-  });
+  beforeAll(connect);
 
   beforeEach(async () => {
     await User.deleteMany({});
   });
 
-  afterAll(async () => {
-    await mongoose.connection.close();
-  });
+  afterAll(disconnect);
 
   describe('POST /api/auth/register', () => {
     test('should register a new user successfully', async () => {
@@ -31,9 +26,9 @@ describe('Authentication Endpoints', () => {
         .expect(201);
 
       expect(response.body.message).toBe('User registered successfully');
-      expect(response.body.user.username).toBe(userData.username);
-      expect(response.body.user.email).toBe(userData.email);
-      expect(response.body.tokens.accessToken).toBeDefined();
+      expect(response.body.data.user.username).toBe(userData.username);
+      expect(response.body.data.user.email).toBeUndefined();
+      expect(response.body.data.token).toBeDefined();
     });
 
     test('should reject registration with invalid username', async () => {
@@ -97,8 +92,8 @@ describe('Authentication Endpoints', () => {
         .expect(200);
 
       expect(response.body.message).toBe('Login successful');
-      expect(response.body.user.username).toBe(loginData.username);
-      expect(response.body.tokens.accessToken).toBeDefined();
+      expect(response.body.data.user.username).toBe(loginData.username);
+      expect(response.body.data.token).toBeDefined();
     });
 
     test('should reject login with incorrect password', async () => {
@@ -145,7 +140,7 @@ describe('Authentication Endpoints', () => {
         .post('/api/auth/register')
         .send(userData);
 
-      accessToken = response.body.tokens.accessToken;
+      accessToken = response.body.data.token;
     });
 
     test('should get user profile with valid token', async () => {
@@ -154,9 +149,9 @@ describe('Authentication Endpoints', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(response.body.user.username).toBe('testuser123');
-      expect(response.body.user.email).toBe('test@example.com');
-      expect(response.body.user.password).toBeUndefined();
+      expect(response.body.data.username).toBe('testuser123');
+      expect(response.body.data.email).toBeUndefined();
+      expect(response.body.data.password).toBeUndefined();
     });
 
     test('should reject request without token', async () => {

@@ -1,65 +1,28 @@
 const request = require('supertest');
 const mongoose = require('mongoose');
-const path = require('path');
-const fs = require('fs');
 const { app } = require('../src/server');
+const { connect, disconnect, createAccounts } = require('./helpers');
+const { removeUpload } = require('../src/middleware/uploads');
 const User = require('../src/models/User');
 const Resource = require('../src/models/Resource');
 
 describe('Resource Endpoints', () => {
   let userToken, counselorToken, adminToken;
-  let userId, counselorId, adminId, resourceId;
+  let userId, counselorId, resourceId;
 
-  beforeAll(async () => {
-    const MONGODB_URI = process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/whisprr_test';
-    await mongoose.connect(MONGODB_URI);
-  });
+  beforeAll(connect);
 
   beforeEach(async () => {
     await User.deleteMany({});
     await Resource.deleteMany({});
 
-    // Create test users
-    const userResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testuser',
-        password: 'password123',
-        email: 'user@test.com',
-        role: 'user'
-      });
-
-    const counselorResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testcounselor',
-        password: 'password123',
-        email: 'counselor@test.com',
-        role: 'counselor'
-      });
-
-    const adminResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testadmin',
-        password: 'password123',
-        email: 'admin@test.com',
-        role: 'admin'
-      });
-
-    await User.findByIdAndUpdate(adminResponse.body.user.id, { role: 'admin' });
-
-    userToken = userResponse.body.tokens.accessToken;
-    counselorToken = counselorResponse.body.tokens.accessToken;
-    adminToken = adminResponse.body.tokens.accessToken;
-    userId = userResponse.body.user.id;
-    counselorId = counselorResponse.body.user.id;
-    adminId = adminResponse.body.user.id;
+    const accounts = await createAccounts();
+    ({ id: userId, token: userToken } = accounts.user);
+    ({ id: counselorId, token: counselorToken } = accounts.counselor);
+    ({ token: adminToken } = accounts.admin);
   });
 
-  afterAll(async () => {
-    await mongoose.connection.close();
-  });
+  afterAll(disconnect);
 
   describe('POST /api/resources', () => {
     test('should create resource as counselor', async () => {
@@ -145,10 +108,6 @@ describe('Resource Endpoints', () => {
     });
 
     test('should handle file upload', async () => {
-      // Create a test file
-      const testFilePath = path.join(__dirname, 'test-document.txt');
-      fs.writeFileSync(testFilePath, 'Test document content');
-
       const response = await request(app)
         .post('/api/resources')
         .set('Authorization', `Bearer ${counselorToken}`)
@@ -156,14 +115,14 @@ describe('Resource Endpoints', () => {
         .field('description', 'A resource with an attached file')
         .field('type', 'pdf')
         .field('category', 'educational')
-        .attach('file', testFilePath)
+        .attach('file', Buffer.from('Test document content'), 'test-document.txt')
         .expect(201);
 
       expect(response.body.resource.content.fileUrl).toBeDefined();
       expect(response.body.resource.content.fileName).toBe('test-document.txt');
 
-      // Cleanup
-      fs.unlinkSync(testFilePath);
+      const { fileUrl } = response.body.resource.content;
+      await removeUpload('resources', fileUrl);
     });
 
     test('should require authentication', async () => {

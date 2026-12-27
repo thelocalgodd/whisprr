@@ -1,66 +1,29 @@
 const request = require('supertest');
 const mongoose = require('mongoose');
 const { app } = require('../src/server');
+const { connect, disconnect, createAccounts } = require('./helpers');
 const User = require('../src/models/User');
 const Message = require('../src/models/Message');
 const Group = require('../src/models/Group');
 
 describe('Admin Endpoints', () => {
-  let userToken, counselorToken, adminToken;
+  let userToken, adminToken;
   let userId, counselorId, adminId;
 
-  beforeAll(async () => {
-    const MONGODB_URI = process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/whisprr_test';
-    await mongoose.connect(MONGODB_URI);
-  });
+  beforeAll(connect);
 
   beforeEach(async () => {
     await User.deleteMany({});
     await Message.deleteMany({});
     await Group.deleteMany({});
 
-    // Create test users
-    const userResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testuser',
-        password: 'password123',
-        email: 'user@test.com',
-        role: 'user'
-      });
-
-    const counselorResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testcounselor',
-        password: 'password123',
-        email: 'counselor@test.com',
-        role: 'counselor'
-      });
-
-    const adminResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testadmin',
-        password: 'password123',
-        email: 'admin@test.com',
-        role: 'admin'
-      });
-
-    // Make admin user an actual admin
-    await User.findByIdAndUpdate(adminResponse.body.user.id, { role: 'admin' });
-
-    userToken = userResponse.body.tokens.accessToken;
-    counselorToken = counselorResponse.body.tokens.accessToken;
-    adminToken = adminResponse.body.tokens.accessToken;
-    userId = userResponse.body.user.id;
-    counselorId = counselorResponse.body.user.id;
-    adminId = adminResponse.body.user.id;
+    const accounts = await createAccounts();
+    ({ id: userId, token: userToken } = accounts.user);
+    ({ id: counselorId } = accounts.counselor);
+    ({ id: adminId, token: adminToken } = accounts.admin);
   });
 
-  afterAll(async () => {
-    await mongoose.connection.close();
-  });
+  afterAll(disconnect);
 
   describe('GET /api/admin/dashboard', () => {
     beforeEach(async () => {
@@ -218,7 +181,7 @@ describe('Admin Endpoints', () => {
         .post(`/api/admin/users/${adminId}/ban`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          reason: 'Test ban',
+          reason: 'Test ban reason',
           permanent: false
         })
         .expect(403);

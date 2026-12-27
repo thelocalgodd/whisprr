@@ -1,63 +1,24 @@
 const request = require('supertest');
-const mongoose = require('mongoose');
-const path = require('path');
 const { app } = require('../src/server');
+const { connect, disconnect, createAccounts } = require('./helpers');
 const User = require('../src/models/User');
 
 describe('Counselor Endpoints', () => {
   let userToken, counselorToken, adminToken;
-  let userId, counselorId, adminId;
+  let counselorId;
 
-  beforeAll(async () => {
-    const MONGODB_URI = process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/whisprr_test';
-    await mongoose.connect(MONGODB_URI);
-  });
+  beforeAll(connect);
 
   beforeEach(async () => {
     await User.deleteMany({});
 
-    // Create test users
-    const userResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testuser',
-        password: 'password123',
-        email: 'user@test.com',
-        role: 'user'
-      });
-
-    const counselorResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testcounselor',
-        password: 'password123',
-        email: 'counselor@test.com',
-        role: 'counselor'
-      });
-
-    const adminResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testadmin',
-        password: 'password123',
-        email: 'admin@test.com',
-        role: 'admin'
-      });
-
-    // Make admin user an actual admin
-    await User.findByIdAndUpdate(adminResponse.body.user.id, { role: 'admin' });
-
-    userToken = userResponse.body.tokens.accessToken;
-    counselorToken = counselorResponse.body.tokens.accessToken;
-    adminToken = adminResponse.body.tokens.accessToken;
-    userId = userResponse.body.user.id;
-    counselorId = counselorResponse.body.user.id;
-    adminId = adminResponse.body.user.id;
+    const accounts = await createAccounts();
+    ({ token: userToken } = accounts.user);
+    ({ id: counselorId, token: counselorToken } = accounts.counselor);
+    ({ token: adminToken } = accounts.admin);
   });
 
-  afterAll(async () => {
-    await mongoose.connection.close();
-  });
+  afterAll(disconnect);
 
   describe('POST /api/counselors/apply-verification', () => {
     test('should allow counselor to apply for verification', async () => {

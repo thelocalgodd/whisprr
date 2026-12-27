@@ -1,6 +1,6 @@
 const request = require('supertest');
-const mongoose = require('mongoose');
 const { app } = require('../src/server');
+const { connect, disconnect, createAccounts, verifyCounselor } = require('./helpers');
 const User = require('../src/models/User');
 const Message = require('../src/models/Message');
 const Group = require('../src/models/Group');
@@ -9,52 +9,18 @@ describe('Moderation Endpoints', () => {
   let userToken, counselorToken, adminToken;
   let userId, counselorId, adminId, messageId;
 
-  beforeAll(async () => {
-    const MONGODB_URI = process.env.MONGODB_URI_TEST || 'mongodb://localhost:27017/whisprr_test';
-    await mongoose.connect(MONGODB_URI);
-  });
+  beforeAll(connect);
 
   beforeEach(async () => {
     await User.deleteMany({});
     await Message.deleteMany({});
     await Group.deleteMany({});
 
-    // Create test users
-    const userResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testuser',
-        password: 'password123',
-        email: 'user@test.com',
-        role: 'user'
-      });
-
-    const counselorResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testcounselor',
-        password: 'password123',
-        email: 'counselor@test.com',
-        role: 'counselor'
-      });
-
-    const adminResponse = await request(app)
-      .post('/api/auth/register')
-      .send({
-        username: 'testadmin',
-        password: 'password123',
-        email: 'admin@test.com',
-        role: 'admin'
-      });
-
-    await User.findByIdAndUpdate(adminResponse.body.user.id, { role: 'admin' });
-
-    userToken = userResponse.body.tokens.accessToken;
-    counselorToken = counselorResponse.body.tokens.accessToken;
-    adminToken = adminResponse.body.tokens.accessToken;
-    userId = userResponse.body.user.id;
-    counselorId = counselorResponse.body.user.id;
-    adminId = adminResponse.body.user.id;
+    const accounts = await createAccounts();
+    ({ id: userId, token: userToken } = accounts.user);
+    ({ id: counselorId, token: counselorToken } = accounts.counselor);
+    ({ id: adminId, token: adminToken } = accounts.admin);
+    await verifyCounselor(counselorId);
 
     // Create test message
     const message = new Message({
@@ -71,9 +37,7 @@ describe('Moderation Endpoints', () => {
     messageId = message._id;
   });
 
-  afterAll(async () => {
-    await mongoose.connection.close();
-  });
+  afterAll(disconnect);
 
   describe('POST /api/moderation/messages/:messageId', () => {
     test('should moderate message as counselor', async () => {
@@ -231,7 +195,7 @@ describe('Moderation Endpoints', () => {
         .expect(200);
 
       expect(response.body.message).toBe('Content reported successfully');
-      expect(response.body.reportId).toBe(messageId);
+      expect(response.body.reportId).toBe(messageId.toString());
     });
 
     test('should report user successfully', async () => {
@@ -391,7 +355,6 @@ describe('Moderation Endpoints', () => {
   describe('POST /api/moderation/panic', () => {
     test('should activate panic button successfully', async () => {
       const panicData = {
-        location: 'New York, NY',
         severity: 'critical'
       };
 
@@ -401,11 +364,12 @@ describe('Moderation Endpoints', () => {
         .send(panicData)
         .expect(200);
 
-      expect(response.body.message).toBe('Emergency alert sent successfully');
-      expect(response.body.alertId).toBeDefined();
+      expect(response.body.alertedAdmins).toBe(1);
+      expect(response.body.message).toContain('saved for 1 administrator');
+      expect(response.body.message).toContain('Nobody watches alerts all the time');
       expect(response.body.resources).toBeDefined();
       expect(response.body.resources.hotlines).toBeDefined();
-      expect(response.body.resources.emergencyServices).toBe('911');
+      expect(response.body.resources.immediate.emergency).toBe('112');
     });
 
     test('should work without location', async () => {
@@ -415,7 +379,7 @@ describe('Moderation Endpoints', () => {
         .send({ severity: 'high' })
         .expect(200);
 
-      expect(response.body.message).toBe('Emergency alert sent successfully');
+      expect(response.body.alertedAdmins).toBe(1);
       expect(response.body.resources).toBeDefined();
     });
 
@@ -436,7 +400,8 @@ describe('Moderation Endpoints', () => {
       expect(response.body.resources).toBeDefined();
       expect(response.body.resources.immediate).toBeDefined();
       expect(response.body.resources.hotlines).toBeDefined();
-      expect(response.body.resources.online).toBeDefined();
+      // The platform has no staffed online crisis service.
+      expect(response.body.resources.online).toBeUndefined();
       expect(response.body.resources.selfCare).toBeDefined();
     });
 
@@ -445,8 +410,8 @@ describe('Moderation Endpoints', () => {
         .get('/api/moderation/crisis-resources')
         .expect(200);
 
-      expect(response.body.resources.immediate.emergency).toBe('911');
-      expect(response.body.resources.immediate.suicidePrevention).toBe('988');
+      expect(response.body.resources.immediate.emergency).toBe('112');
+      expect(response.body.resources.immediate.mentalHealth).toBe('0800 678 678');
     });
 
     test('should include self-care techniques', async () => {
