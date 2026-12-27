@@ -276,3 +276,5 @@ coverage/
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
+# Project notes, local only
+docs/
