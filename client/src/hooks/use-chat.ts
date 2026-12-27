@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CrisisResponse, Message, SentMessage } from "@/lib/api";
-import { errorMessage } from "@/utils/axios";
+import { ApiError, errorMessage } from "@/utils/axios";
 
 const POLL_MS = 4000;
 
@@ -53,6 +53,9 @@ export function useChat({ load, send }: ChatSource) {
       return true;
     } catch (reason) {
       setError(errorMessage(reason, "The message was not sent"));
+      if (reason instanceof ApiError && reason.crisis) {
+        setCrisis(reason.crisis);
+      }
       return false;
     } finally {
       setIsSending(false);
@@ -66,6 +69,7 @@ export function useChat({ load, send }: ChatSource) {
     error,
     crisis,
     sendText,
+    showCrisis: setCrisis,
     closeCrisis: () => setCrisis(null),
   };
 }

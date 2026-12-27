@@ -77,7 +77,8 @@ Then the server could not find crisis phrases or show flagged messages to modera
 It would also need key management on each device. That change is too large for this prototype.
 
 - Administrators and approved counsellors can read flagged messages.
-- A message with a crisis phrase is flagged.
+- A message is flagged if a user reports it or if it has a crisis phrase.
+- The sender does not see who reported a message. Counsellors do not see reports about themselves.
 - MongoDB deletes messages after 30 days.
 - With a Groq key, chatbot text goes to Groq, a third party. Whisprr does not store it.
 
@@ -90,7 +91,8 @@ It would also need key management on each device. That change is too large for t
 - It does not check group names, session titles or resource text.
 - Alerts wait in the admin app. Nobody receives a call, a text message or an email.
 - Approval of a counsellor is a manual decision. There is no identity, licence or background check.
-- The browser app has no button to report or block a user. The API has both functions.
+- A block stops private messages only. Blocked people still see each other in shared groups.
+- A report covers one message. The browser app has no report for a user or a group.
 
 **Privacy and security**
 

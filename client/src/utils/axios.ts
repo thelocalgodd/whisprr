@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import type { CrisisResponse } from "@/lib/api";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api",
@@ -9,7 +10,9 @@ const api = axios.create({
 export class ApiError extends Error {
   constructor(
     message: string,
-    readonly status?: number
+    readonly status?: number,
+    /** Set when the server refused a text that has a crisis phrase. */
+    readonly crisis?: CrisisResponse
   ) {
     super(message);
     this.name = "ApiError";
@@ -24,7 +27,7 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ error?: string }>) => {
+  (error: AxiosError<{ error?: string; crisis?: CrisisResponse }>) => {
     if (!error.response) {
       return Promise.reject(
         new ApiError("Network error. Check your connection and try again.")
@@ -40,7 +43,11 @@ api.interceptors.response.use(
       window.location.assign("/login");
     }
     return Promise.reject(
-      new ApiError(data?.error || `The request failed (${status})`, status)
+      new ApiError(
+        data?.error || `The request failed (${status})`,
+        status,
+        data?.crisis
+      )
     );
   }
 );

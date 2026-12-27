@@ -93,6 +93,15 @@ export interface Notification {
   createdAt: string;
 }
 
+export type ReportReason =
+  | "harassment"
+  | "hate_speech"
+  | "inappropriate_content"
+  | "spam"
+  | "self_harm"
+  | "threatening_behavior"
+  | "other";
+
 export interface Session {
   user: User;
   token: string;
@@ -287,5 +296,28 @@ export const safetyApi = {
   async panic() {
     const { data } = await api.post<{ message: string }>("/moderation/panic");
     return data.message;
+  },
+  async reportMessage(
+    messageId: string,
+    reason: ReportReason,
+    description: string
+  ) {
+    const { data } = await api.post<{ crisis: CrisisResponse | null }>(
+      "/moderation/report",
+      { contentId: messageId, contentType: "message", reason, description }
+    );
+    return data.crisis;
+  },
+  async isBlocked(userId: string) {
+    const { data } = await api.get<{ blockedUsers: { _id: string }[] }>(
+      "/moderation/blocked"
+    );
+    return data.blockedUsers.some((blocked) => blocked._id === userId);
+  },
+  async block(userId: string) {
+    await api.post(`/moderation/block/${userId}`);
+  },
+  async unblock(userId: string) {
+    await api.delete(`/moderation/block/${userId}`);
   },
 };

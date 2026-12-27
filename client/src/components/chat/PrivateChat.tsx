@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback } from "react";
-import { messageApi, type User } from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { messageApi, safetyApi, type User } from "@/lib/api";
+import { errorMessage } from "@/utils/axios";
+import { BlockButton } from "./BlockButton";
 import { ChatWindow } from "./ChatWindow";
 import { PersonName } from "./PersonName";
 
@@ -11,6 +14,17 @@ interface PrivateChatProps {
 }
 
 export function PrivateChat({ person, conversationId }: PrivateChatProps) {
+  const [isBlocked, setIsBlocked] = useState(false);
+
+  useEffect(() => {
+    safetyApi
+      .isBlocked(person._id)
+      .then(setIsBlocked)
+      .catch((reason) =>
+        toast.error(errorMessage(reason, "The block list did not load"))
+      );
+  }, [person._id]);
+
   const load = useCallback(
     () => messageApi.getMessages(conversationId),
     [conversationId]
@@ -20,6 +34,24 @@ export function PrivateChat({ person, conversationId }: PrivateChatProps) {
     [person._id]
   );
   return (
-    <ChatWindow header={<PersonName person={person} />} load={load} send={send} />
+    <ChatWindow
+      header={
+        <div className="flex items-center justify-between gap-2">
+          <PersonName person={person} />
+          <BlockButton
+            person={person}
+            isBlocked={isBlocked}
+            onChange={setIsBlocked}
+          />
+        </div>
+      }
+      load={load}
+      send={send}
+      readOnlyText={
+        isBlocked
+          ? "You blocked this person. You cannot send messages to each other."
+          : undefined
+      }
+    />
   );
 }

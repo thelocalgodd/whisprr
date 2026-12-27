@@ -20,7 +20,7 @@ const TOPICS = [
   {
     title: "Moderation",
     icon: Shield,
-    text: "Administrators and approved counselors can read flagged messages. Messages with a crisis phrase are flagged. Nobody reads messages before other people see them.",
+    text: "Administrators and approved counselors can read messages that a user reports and messages with a crisis phrase. Nobody reads messages before other people see them.",
   },
 ];
 

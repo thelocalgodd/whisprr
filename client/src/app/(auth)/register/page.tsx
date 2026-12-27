@@ -210,7 +210,7 @@ function Register() {
                 </p>
                 <p>
                   Chats are not end-to-end encrypted. Administrators and
-                  approved counselors can read flagged messages, for example
+                  approved counselors can read messages that a user reports and
                   messages with a crisis phrase. A counselor account needs
                   approval by an administrator.
                 </p>

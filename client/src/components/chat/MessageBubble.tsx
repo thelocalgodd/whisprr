@@ -3,6 +3,8 @@ interface MessageBubbleProps {
   text: string;
   name?: string;
   sentAt?: string;
+  /** Controls below the text, for example the report button. */
+  actions?: React.ReactNode;
 }
 
 const formatTime = (value: string) =>
@@ -13,7 +15,13 @@ const formatTime = (value: string) =>
     minute: "2-digit",
   });
 
-export function MessageBubble({ isOwn, text, name, sentAt }: MessageBubbleProps) {
+export function MessageBubble({
+  isOwn,
+  text,
+  name,
+  sentAt,
+  actions,
+}: MessageBubbleProps) {
   return (
     <div className={`mb-4 flex ${isOwn ? "justify-end" : "justify-start"}`}>
       <div
@@ -26,6 +34,7 @@ export function MessageBubble({ isOwn, text, name, sentAt }: MessageBubbleProps)
         {sentAt && (
           <p className="mt-1 text-xs opacity-70">{formatTime(sentAt)}</p>
         )}
+        {actions}
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { useChat } from "@/hooks/use-chat";
 import type { Message, SentMessage } from "@/lib/api";
 import { MessageBubble } from "./MessageBubble";
 import { MessageInput } from "./MessageInput";
+import { ReportMessage } from "./ReportMessage";
 
 const MAX_LENGTH = 4000;
 
@@ -61,6 +62,15 @@ export function ChatWindow({
             name={message.sender?.username ?? "Deleted user"}
             text={message.content.text ?? ""}
             sentAt={message.createdAt}
+            actions={
+              message.sender?._id !== user?._id && (
+                <ReportMessage
+                  messageId={message._id}
+                  senderName={message.sender?.username ?? "Deleted user"}
+                  onCrisis={chat.showCrisis}
+                />
+              )
+            }
           />
         ))}
         <div ref={endRef} />
