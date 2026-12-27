@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
-const CryptoJS = require('crypto-js');
+const { encryptText, decryptText } = require('../utils/messageCrypto');
+
+const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 const messageSchema = new mongoose.Schema({
   sender: {
@@ -37,16 +39,6 @@ const messageSchema = new mongoose.Schema({
     mimeType: String,
     thumbnailUrl: String,
     duration: Number
-  },
-  encryption: {
-    isEncrypted: {
-      type: Boolean,
-      default: true
-    },
-    algorithm: {
-      type: String,
-      default: 'AES'
-    }
   },
   status: {
     sent: {
@@ -87,7 +79,7 @@ const messageSchema = new mongoose.Schema({
     },
     editedAt: Date,
     editHistory: [{
-      content: String,
+      encryptedContent: String,
       editedAt: Date
     }]
   },
@@ -132,7 +124,7 @@ const messageSchema = new mongoose.Schema({
     moderatedAt: Date,
     action: {
       type: String,
-      enum: ['none', 'warning', 'deleted', 'hidden'],
+      enum: ['none', 'approve', 'warn', 'delete', 'hide', 'escalate'],
       default: 'none'
     }
   },
@@ -141,13 +133,13 @@ const messageSchema = new mongoose.Schema({
       type: Boolean,
       default: false
     },
-    keywords: [String],
     severity: {
       type: String,
       enum: ['low', 'medium', 'high', 'critical'],
       default: 'low'
     },
     actionTaken: String,
+    notes: String,
     reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User'
@@ -183,28 +175,20 @@ messageSchema.index({ group: 1, createdAt: -1 });
 messageSchema.index({ 'status.read': 1 });
 messageSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-messageSchema.pre('save', function(next) {
-  if (this.content.text && this.encryption.isEncrypted && !this.content.encryptedText) {
-    const encryptionKey = process.env.ENCRYPTION_KEY || 'default-encryption-key-32-chars!!';
-    this.content.encryptedText = CryptoJS.AES.encrypt(
-      this.content.text,
-      encryptionKey
-    ).toString();
+messageSchema.pre('save', async function() {
+  if (this.content.text !== undefined) {
+    this.content.encryptedText = encryptText(this.content.text);
     this.content.text = undefined;
   }
-  
+
   if (!this.expiresAt) {
-    this.expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    this.expiresAt = new Date(Date.now() + RETENTION_MS);
   }
-  
-  next();
 });
 
 messageSchema.methods.decrypt = function() {
-  if (this.content.encryptedText && this.encryption.isEncrypted) {
-    const encryptionKey = process.env.ENCRYPTION_KEY || 'default-encryption-key-32-chars!!';
-    const bytes = CryptoJS.AES.decrypt(this.content.encryptedText, encryptionKey);
-    return bytes.toString(CryptoJS.enc.Utf8);
+  if (this.content.encryptedText) {
+    return decryptText(this.content.encryptedText);
   }
   return this.content.text || '';
 };
@@ -221,38 +205,13 @@ messageSchema.methods.markAsDelivered = function() {
   return this.save();
 };
 
-messageSchema.methods.checkForCrisisKeywords = function(keywords) {
-  const text = this.decrypt().toLowerCase();
-  const detectedKeywords = [];
-  
-  keywords.forEach(keyword => {
-    if (text.includes(keyword.toLowerCase())) {
-      detectedKeywords.push(keyword);
-    }
-  });
-  
-  if (detectedKeywords.length > 0) {
-    this.crisis.detected = true;
-    this.crisis.keywords = detectedKeywords;
-    
-    if (detectedKeywords.length >= 3) {
-      this.crisis.severity = 'critical';
-    } else if (detectedKeywords.length >= 2) {
-      this.crisis.severity = 'high';
-    } else {
-      this.crisis.severity = 'medium';
-    }
-  }
-  
-  return detectedKeywords;
-};
-
 messageSchema.methods.toJSON = function() {
   const obj = this.toObject();
-  if (obj.content.encryptedText) {
+  if (obj.content?.encryptedText) {
     obj.content.text = this.decrypt();
     delete obj.content.encryptedText;
   }
+  if (obj.metadata) delete obj.metadata.editHistory;
   delete obj.__v;
   return obj;
 };
