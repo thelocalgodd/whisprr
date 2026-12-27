@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { DynamicBreadcrumb } from "../components/dynamic-breadcrumb";
-import { AdminSidebar } from "../components/admin-sidebar";
-import { NotificationsPopover } from "../components/notifications-popover";
+import { AdminShell } from "../components/admin-shell";
+import { PrototypeNotice } from "../components/prototype-notice";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "whisprr admin | anonymous peer counselling app",
-  description: "whisprr admin | anonymous peer counselling app",
+  title: "whisprr admin | peer counselling prototype",
+  description: "whisprr admin | peer counselling prototype",
 };
 
 export default function RootLayout({
@@ -30,16 +29,8 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}
       >
-        <div className="flex min-h-screen">
-          <AdminSidebar />
-          <main className="flex-1 p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DynamicBreadcrumb />
-              <NotificationsPopover />
-            </div>
-            {children}
-          </main>
-        </div>
+        <PrototypeNotice />
+        <AdminShell>{children}</AdminShell>
       </body>
     </html>
   );

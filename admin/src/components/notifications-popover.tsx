@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Bell, CheckCircle, Clock, AlertCircle, MessageSquare, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Bell, CheckCircle, AlertCircle, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,130 +11,46 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { notificationApi, type Notification } from "@/lib/api";
+import { errorMessage } from "@/lib/http";
 
-interface Notification {
-  _id: string;
-  sender?: {
-    username: string;
-    role: string;
-  };
-  type: string;
-  title: string;
-  message: string;
-  priority: 'low' | 'normal' | 'high' | 'urgent';
-  category: string;
-  status: {
-    read: boolean;
-    readAt?: Date;
-  };
-  createdAt: string;
-}
+const POLL_MS = 30000;
 
 export function NotificationsPopover() {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchNotifications();
-    // Set up real-time updates here if needed
-    const interval = setInterval(fetchNotifications, 30000); // Poll every 30 seconds
-    return () => clearInterval(interval);
+  const refresh = useCallback(async () => {
+    try {
+      const latest = await notificationApi.getLatest();
+      setNotifications(latest.notifications);
+      setUnreadCount(latest.unreadCount);
+      setError(null);
+    } catch (reason) {
+      setError(errorMessage(reason, "Notifications did not load"));
+    }
   }, []);
 
-  const fetchNotifications = async () => {
-    try {
-      setLoading(true);
-      // This would be the actual API call
-      // const response = await fetch('/api/notifications?limit=10', {
-      //   headers: { Authorization: `Bearer ${token}` }
-      // });
-      // const data = await response.json();
-      // setNotifications(data.data.notifications);
-      // setUnreadCount(data.data.unreadCount);
+  useEffect(() => {
+    refresh();
+    const interval = setInterval(refresh, POLL_MS);
+    return () => clearInterval(interval);
+  }, [refresh]);
 
-      // Mock data for demo
-      const mockNotifications: Notification[] = [
-        {
-          _id: '1',
-          sender: { username: 'system', role: 'admin' },
-          type: 'crisis_alert',
-          title: 'Crisis Alert: Urgent Review Required',
-          message: 'A user has triggered crisis keywords. Immediate attention needed.',
-          priority: 'urgent',
-          category: 'security',
-          status: { read: false },
-          createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString()
-        },
-        {
-          _id: '2',
-          sender: { username: 'system', role: 'admin' },
-          type: 'counselor_request',
-          title: 'New Counselor Application',
-          message: 'Dr. Sarah Johnson has submitted a counselor application for review.',
-          priority: 'high',
-          category: 'support',
-          status: { read: false },
-          createdAt: new Date(Date.now() - 15 * 60 * 1000).toISOString()
-        },
-        {
-          _id: '3',
-          sender: { username: 'system', role: 'admin' },
-          type: 'report_update',
-          title: 'Content Report Resolved',
-          message: 'The inappropriate content report #1234 has been resolved.',
-          priority: 'normal',
-          category: 'system',
-          status: { read: true, readAt: new Date() },
-          createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString()
-        }
-      ];
-      
-      setNotifications(mockNotifications);
-      setUnreadCount(mockNotifications.filter(n => !n.status.read).length);
-    } catch (error) {
-      console.error('Error fetching notifications:', error);
-    } finally {
-      setLoading(false);
+  const save = async (change: () => Promise<void>) => {
+    try {
+      await change();
+      await refresh();
+    } catch (reason) {
+      setError(errorMessage(reason, "The change was not saved"));
     }
   };
 
-  const markAsRead = async (notificationId: string) => {
-    try {
-      // await fetch(`/api/notifications/${notificationId}/read`, {
-      //   method: 'PATCH',
-      //   headers: { Authorization: `Bearer ${token}` }
-      // });
-      
-      setNotifications(prev => 
-        prev.map(n => 
-          n._id === notificationId 
-            ? { ...n, status: { ...n.status, read: true, readAt: new Date() } }
-            : n
-        )
-      );
-      setUnreadCount(prev => Math.max(0, prev - 1));
-    } catch (error) {
-      console.error('Error marking notification as read:', error);
-    }
-  };
-
-  const markAllAsRead = async () => {
-    try {
-      // await fetch('/api/notifications/read-all', {
-      //   method: 'PATCH',
-      //   headers: { Authorization: `Bearer ${token}` }
-      // });
-      
-      setNotifications(prev => 
-        prev.map(n => ({ ...n, status: { ...n.status, read: true, readAt: new Date() } }))
-      );
-      setUnreadCount(0);
-    } catch (error) {
-      console.error('Error marking all notifications as read:', error);
-    }
-  };
+  const markAsRead = (id: string) =>
+    save(() => notificationApi.markAsRead(id));
+  const markAllAsRead = () => save(notificationApi.markAllAsRead);
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -169,7 +85,7 @@ export function NotificationsPopover() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="relative">
+        <Button variant="ghost" size="sm" className="relative" aria-label={`Notifications, ${unreadCount} unread`}>
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <Badge 
@@ -181,7 +97,7 @@ export function NotificationsPopover() {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-md p-0">
+      <DialogContent className="max-w-md p-0" aria-describedby={undefined}>
         <DialogHeader className="p-4 pb-2">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-lg font-semibold">Notifications</DialogTitle>
@@ -199,11 +115,10 @@ export function NotificationsPopover() {
         </DialogHeader>
 
         <div className="max-h-96 overflow-y-auto">
-          {loading ? (
-            <div className="p-4 text-center text-gray-500">
-              <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              Loading notifications...
-            </div>
+          {error ? (
+            <p role="alert" className="p-4 text-sm text-red-600">
+              {error}
+            </p>
           ) : notifications.length === 0 ? (
             <div className="p-4 text-center text-gray-500">
               <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
@@ -212,9 +127,10 @@ export function NotificationsPopover() {
           ) : (
             <div className="divide-y">
               {notifications.map((notification) => (
-                <div
+                <button
+                  type="button"
                   key={notification._id}
-                  className={`p-4 hover:bg-gray-50 cursor-pointer ${
+                  className={`w-full text-left p-4 hover:bg-gray-50 cursor-pointer ${
                     !notification.status.read ? 'bg-blue-50' : ''
                   }`}
                   onClick={() => !notification.status.read && markAsRead(notification._id)}
@@ -252,27 +168,12 @@ export function NotificationsPopover() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
         </div>
 
-        {notifications.length > 0 && (
-          <div className="p-4 border-t">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="w-full"
-              onClick={() => {
-                // Navigate to full notifications management page if needed
-                console.log('View all notifications');
-              }}
-            >
-              View All Notifications
-            </Button>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );

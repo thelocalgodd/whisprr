@@ -1,5 +1,4 @@
 "use client";
-import { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -12,116 +11,31 @@ import {
   Bar,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendingUp, Users, MessageSquare, AlertCircle } from "lucide-react";
+import { TrendingUp, Users, MessageSquare } from "lucide-react";
+import { PageSection } from "@/components/page-section";
+import { useLoader } from "@/hooks/use-loader";
 import { dashboardApi } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
-interface AnalyticsData {
-  overview: {
-    totalUsers: number;
-    totalCounselors: number;
-    verifiedCounselors: number;
-    totalGroups: number;
-    totalMessages: number;
-    totalSessions: number;
-    activeUsersToday: number;
-    newUsersThisWeek: number;
-    messagesThisWeek: number;
-    sessionsThisWeek: number;
-  };
-  moderation: {
-    pendingVerifications: number;
-    flaggedMessages: number;
-    crisisAlerts: number;
-    reportedContent: number;
-  };
-  charts: {
-    userGrowth: { _id: string; count: number }[];
-    messageVolume: { _id: string; count: number }[];
-  };
-  topGroups: any[];
-}
+
+const loadDashboard = async () => {
+  const [analytics, health] = await Promise.all([
+    dashboardApi.getAnalytics(),
+    dashboardApi.getSystemHealth(),
+  ]);
+  return { analytics, health };
+};
 
 export default function Dashboard() {
-  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error } = useLoader(loadDashboard);
 
-  useEffect(() => {
-    const fetchAnalytics = async () => {
-      try {
-        setLoading(true);
-        const response = await dashboardApi.getAnalytics();
-
-        if (response.success && response.data) {
-          setAnalytics(response.data);
-          setError(null);
-        } else if (response.data) {
-          // Handle direct data response
-          setAnalytics(response.data);
-          setError(null);
-        } else {
-          setError(response.error || "Failed to fetch analytics");
-        }
-      } catch (err) {
-        setError("An error occurred while fetching analytics");
-        console.error("Dashboard analytics error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAnalytics();
-  }, []);
-
-  if (loading) {
+  if (!data) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-sm text-muted-foreground">
-            Loading analytics data...
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => (
-            <Card key={i}>
-              <CardContent className="pt-6">
-                <div className="animate-pulse">
-                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-8 bg-gray-200 rounded"></div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
+      <PageSection title="Dashboard" error={error} isLoading>
+        {null}
+      </PageSection>
     );
   }
-
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-sm text-muted-foreground">
-            Platform overview and analytics at a glance.
-          </p>
-        </div>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center space-x-2 text-red-600">
-              <AlertCircle className="h-4 w-4" />
-              <span>Error loading analytics: {error}</span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!analytics) {
-    return null;
-  }
+  const { analytics, health } = data;
   return (
     <div className="space-y-6">
       <div>
@@ -174,7 +88,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Active Counselors
+              Approved Counselors
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -320,9 +234,9 @@ export default function Dashboard() {
               <div className="space-y-2">
                 {analytics.topGroups
                   .slice(0, 8)
-                  .map((group: any, index: number) => (
+                  .map((group) => (
                     <div
-                      key={index}
+                      key={group._id}
                       className="flex justify-between items-center"
                     >
                       <span className="text-sm">{group.name}</span>
@@ -347,16 +261,24 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="flex justify-between">
-              <span className="text-sm">Uptime</span>
-              <span className="text-sm font-medium text-green-600">99.9%</span>
+              <span className="text-sm">Server uptime</span>
+              <span className="text-sm font-medium">
+                {Math.floor(health.metrics.server.uptime / 60)} min
+              </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm">Response Time</span>
-              <span className="text-sm font-medium">142ms</span>
+              <span className="text-sm">Database</span>
+              <span className="text-sm font-medium">
+                {health.metrics.database.connected
+                  ? `${health.metrics.database.responseTime} ms`
+                  : "Not connected"}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-sm">Active Sessions</span>
-              <span className="text-sm font-medium">642</span>
+              <span className="text-sm font-medium">
+                {health.metrics.sessionsActive}
+              </span>
             </div>
           </CardContent>
         </Card>

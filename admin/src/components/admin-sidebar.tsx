@@ -2,14 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import {
-  Users,
-  UserCheck,
-  MessageSquare,
-  Shield,
-  Home,
-  Bell,
-} from "lucide-react";
+import { Home, LogOut, MessageSquare, UserCheck, Users } from "lucide-react";
+import { signOut } from "@/lib/session";
 
 const menuItems = [
   {
@@ -132,6 +126,14 @@ export function AdminSidebar() {
             );
           })}
         </div>
+        <button
+          type="button"
+          onClick={signOut}
+          className="mt-4 flex w-full items-center gap-3 rounded-md px-3 py-2 text-zinc-600 hover:bg-zinc-100"
+        >
+          <LogOut className="h-4 w-4" />
+          Sign out
+        </button>
       </nav>
     </div>
   );
