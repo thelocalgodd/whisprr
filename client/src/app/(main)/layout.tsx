@@ -1,21 +1,24 @@
-import { AppSidebar } from "@/components/dashboard/app-sidebar";
-import { DynamicBreadcrumb } from "@/components/dynamic-breadcrumb";
-import { NotificationPopover } from "@/components/notifications/notification-popover";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppShell } from "@/components/layout/AppShell";
+import { AppSidebar, type MenuItem } from "@/components/layout/AppSidebar";
+import { RequireAuth } from "@/components/layout/RequireAuth";
+
+const MENU: MenuItem[] = [
+  { label: "Dashboard", href: "/dashboard" },
+  { label: "Conversations", href: "/conversations" },
+  { label: "Groups", href: "/groups" },
+  { label: "Resources", href: "/resources" },
+];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <main className="p-4 w-full">
-        <div className="flex items-center gap-2">
-          <SidebarTrigger />
-          <DynamicBreadcrumb />
-          <div className="flex-1" />
-          <NotificationPopover />
-        </div>
+    <RequireAuth>
+      <AppShell
+        sidebar={
+          <AppSidebar brand="whisprr" items={MENU} profileHref="/profile" />
+        }
+      >
         {children}
-      </main>
-    </SidebarProvider>
+      </AppShell>
+    </RequireAuth>
   );
 }

@@ -1,13 +1,11 @@
 "use client";
 
-import { useState, useEffect, useContext } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Bell,
-  CheckCircle,
   Clock,
   AlertCircle,
   MessageSquare,
-  X,
 } from "lucide-react";
 import {
   Popover,
@@ -16,165 +14,49 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import AuthContext from "@/contexts/AuthContext";
+import { notificationApi, type Notification } from "@/lib/api";
+import { errorMessage } from "@/utils/axios";
 
-interface Notification {
-  _id: string;
-  sender?: {
-    username: string;
-    role: string;
-  };
-  type: string;
-  title: string;
-  message: string;
-  priority: "low" | "normal" | "high" | "urgent";
-  category: string;
-  status: {
-    read: boolean;
-    readAt?: Date;
-  };
-  createdAt: string;
-}
+const POLL_MS = 30000;
 
 export function NotificationPopover() {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const { user, token } = useContext(AuthContext);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const latest = await notificationApi.getLatest();
+      setNotifications(latest.notifications);
+      setUnreadCount(latest.unreadCount);
+      setError(null);
+    } catch (reason) {
+      setError(errorMessage(reason, "Notifications did not load"));
+    }
+  }, []);
 
   useEffect(() => {
-    if (user && token) {
-      fetchNotifications();
-      // Set up real-time updates here if needed
-      const interval = setInterval(fetchNotifications, 30000); // Poll every 30 seconds
-      return () => clearInterval(interval);
-    }
-  }, [user, token]);
-
-  const fetchNotifications = async () => {
-    if (!token) return;
-
-    try {
-      setLoading(true);
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications?limit=10`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data.data.notifications || []);
-        setUnreadCount(data.data.unreadCount || 0);
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-      // Fallback to mock data for development
-      setMockNotifications();
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const setMockNotifications = () => {
-    const mockNotifications: Notification[] = [
-      {
-        _id: "1",
-        sender: { username: "system", role: "admin" },
-        type: "message",
-        title: "New message from counselor",
-        message: "Dr. Smith has replied to your conversation.",
-        priority: "normal",
-        category: "communication",
-        status: { read: false },
-        createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-      },
-      {
-        _id: "2",
-        sender: { username: "system", role: "admin" },
-        type: "group_invite",
-        title: "Group invitation",
-        message: 'You have been invited to join "Depression Support Group".',
-        priority: "normal",
-        category: "social",
-        status: { read: false },
-        createdAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-      },
-      {
-        _id: "3",
-        sender: { username: "system", role: "admin" },
-        type: "session_scheduled",
-        title: "Session reminder",
-        message:
-          "Your counseling session is scheduled for tomorrow at 2:00 PM.",
-        priority: "high",
-        category: "support",
-        status: { read: true, readAt: new Date() },
-        createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-      },
-    ];
-
-    setNotifications(mockNotifications);
-    setUnreadCount(mockNotifications.filter((n) => !n.status.read).length);
-  };
+    refresh();
+    const interval = setInterval(refresh, POLL_MS);
+    return () => clearInterval(interval);
+  }, [refresh]);
 
   const markAsRead = async (notificationId: string) => {
-    if (!token) return;
-
     try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications/${notificationId}/read`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n._id === notificationId
-            ? { ...n, status: { ...n.status, read: true, readAt: new Date() } }
-            : n
-        )
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-    } catch (error) {
-      console.error("Error marking notification as read:", error);
+      await notificationApi.markAsRead(notificationId);
+      await refresh();
+    } catch (reason) {
+      setError(errorMessage(reason, "The change was not saved"));
     }
   };
 
   const markAllAsRead = async () => {
-    if (!token) return;
-
     try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/notifications/read-all`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-
-      setNotifications((prev) =>
-        prev.map((n) => ({
-          ...n,
-          status: { ...n.status, read: true, readAt: new Date() },
-        }))
-      );
-      setUnreadCount(0);
-    } catch (error) {
-      console.error("Error marking all notifications as read:", error);
+      await notificationApi.markAllAsRead();
+      await refresh();
+    } catch (reason) {
+      setError(errorMessage(reason, "The change was not saved"));
     }
   };
 
@@ -224,7 +106,12 @@ export function NotificationPopover() {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative"
+          aria-label={`Notifications, ${unreadCount} unread`}
+        >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-red-500 text-white text-xs rounded-full">
@@ -250,11 +137,10 @@ export function NotificationPopover() {
         </div>
 
         <div className="max-h-96 overflow-y-auto">
-          {loading ? (
-            <div className="p-4 text-center text-gray-500">
-              <Bell className="h-6 w-6 mx-auto mb-2 opacity-50" />
-              Loading...
-            </div>
+          {error ? (
+            <p role="alert" className="p-4 text-sm text-red-700">
+              {error}
+            </p>
           ) : notifications.length === 0 ? (
             <div className="p-4 text-center text-gray-500">
               <Bell className="h-6 w-6 mx-auto mb-2 opacity-50" />
@@ -263,9 +149,10 @@ export function NotificationPopover() {
           ) : (
             <div className="divide-y">
               {notifications.map((notification) => (
-                <div
+                <button
                   key={notification._id}
-                  className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors ${
+                  type="button"
+                  className={`w-full text-left p-4 hover:bg-gray-50 cursor-pointer transition-colors ${
                     !notification.status.read ? "bg-blue-50/50" : ""
                   }`}
                   onClick={() =>
@@ -307,7 +194,7 @@ export function NotificationPopover() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
