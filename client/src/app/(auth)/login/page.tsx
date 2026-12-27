@@ -23,20 +23,17 @@ import { z } from "zod";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
+import { toast } from "sonner";
+import { errorMessage } from "@/utils/axios";
 
 const formSchema = z.object({
-  username: z.string().min(2, {
-    message: "Username must be at least 2 characters.",
-  }),
-  password: z.string().min(8, {
-    message: "Password must be at least 8 characters.",
-  }),
+  username: z.string().min(1, "Enter your username."),
+  password: z.string().min(1, "Enter your password."),
 });
 
 function Login() {
   const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [isAnonymousLoading, setIsAnonymousLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -51,20 +48,20 @@ function Login() {
     try {
       await login(data.username, data.password);
     } catch (error) {
-      console.error(error);
+      toast.error(errorMessage(error, "Sign-in failed"));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="flex justify-center items-center h-screen">
+    <div className="flex justify-center items-center min-h-[80vh] p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Sign in</CardTitle>
           <CardDescription>
-            Enter your credentials to access your account or continue
-            anonymously.
+            Enter your username and password. Whisprr cannot recover a lost
+            password.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -80,7 +77,7 @@ function Login() {
                       <Input
                         placeholder="Your username"
                         {...field}
-                        disabled={isLoading || isAnonymousLoading}
+                        disabled={isLoading}
                       />
                     </FormControl>
                     <FormMessage />
@@ -98,7 +95,7 @@ function Login() {
                         type="password"
                         placeholder="********"
                         {...field}
-                        disabled={isLoading || isAnonymousLoading}
+                        disabled={isLoading}
                       />
                     </FormControl>
                     <FormMessage />
@@ -108,21 +105,10 @@ function Login() {
               <Button
                 type="submit"
                 className="w-full"
-                disabled={isLoading || isAnonymousLoading}
+                disabled={isLoading}
               >
                 {isLoading ? "Signing in..." : "Sign In"}
               </Button>
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">
-                    Or
-                  </span>
-                </div>
-              </div>
 
               <div className="mt-4 text-center text-sm">
                 Don&apos;t have an account?{" "}

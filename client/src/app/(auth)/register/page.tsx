@@ -25,21 +25,16 @@ import Link from "next/link";
 import { User, Heart, Recycle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import generateAnonymousUsername from "@/utils/generate-username";
-import { Register as RegisterService } from "@/services/auth";
-import { toast, Toaster } from "sonner";
-import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { newPasswordSchema, usernameSchema } from "@/lib/account-schema";
+import { errorMessage } from "@/utils/axios";
 
 const formSchema = z
   .object({
-    username: z.string().min(2, {
-      message: "Username must be at least 2 characters.",
-    }),
-    password: z.string().min(8, {
-      message: "Password must be at least 8 characters.",
-    }),
-    confirmPassword: z.string().min(8, {
-      message: "Password must be at least 8 characters.",
-    }),
+    username: usernameSchema,
+    password: newPasswordSchema,
+    confirmPassword: z.string(),
     role: z.enum(["user", "counselor"]),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -48,7 +43,7 @@ const formSchema = z
   });
 
 function Register() {
-  const router = useRouter();
+  const { register } = useAuth();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -60,25 +55,16 @@ function Register() {
   });
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
-    console.log(data);
     try {
-      const response = await RegisterService(
-        data.username,
-        data.password,
-        data.role
-      );
-      console.log(response);
-      toast.success("Registration successful");
-      router.push("/dashboard");
+      await register(data.username, data.password, data.role);
+      toast.success("Account created");
     } catch (error) {
-      console.error(error);
-      toast.error("Registration failed, Please try again.");
+      toast.error(errorMessage(error, "Registration failed"));
     }
   };
 
   return (
-    <div className="flex justify-center items-center h-screen">
-      <Toaster />
+    <div className="flex justify-center items-center min-h-[80vh] p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Sign up</CardTitle>
@@ -94,8 +80,12 @@ function Register() {
                   <FormItem>
                     <FormLabel>Username</FormLabel>
                     <div className="flex items-center gap-2">
-                      <Input placeholder="Your username" {...field} />
+                      <FormControl>
+                        <Input placeholder="Your username" {...field} />
+                      </FormControl>
                       <Button
+                        type="button"
+                        aria-label="Create a random username"
                         variant="outline"
                         size="icon"
                         onClick={() => {
@@ -200,7 +190,11 @@ function Register() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full">
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={form.formState.isSubmitting}
+              >
                 Sign Up
               </Button>
               <div className="mt-4 text-center text-sm">
@@ -209,9 +203,17 @@ function Register() {
                   Sign in
                 </Link>
               </div>
-              <div className="mt-4 text-center text-[10px] text-red-400 px-4 bg-red-100 rounded-md">
-                please do not use any personally identifiable information on
-                this site
+              <div className="space-y-2 rounded-md bg-muted p-3 text-xs">
+                <p>
+                  Use a random username. Do not write your real name, school or
+                  phone number. Whisprr cannot recover a lost password.
+                </p>
+                <p>
+                  Chats are not end-to-end encrypted. Administrators and
+                  approved counselors can read flagged messages, for example
+                  messages with a crisis phrase. A counselor account needs
+                  approval by an administrator.
+                </p>
               </div>
             </form>
           </Form>
