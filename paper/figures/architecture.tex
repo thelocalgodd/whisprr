@@ -1,0 +1,19 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{helvet}\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{191919}\definecolor{muted}{HTML}{666666}
+\begin{document}
+\begin{tikzpicture}[font=\small,text=ink,
+  box/.style={draw=muted,line width=.6pt,rounded corners=2pt,align=center,minimum height=1.15cm,minimum width=3.1cm,inner sep=5pt},
+  >={Stealth[length=5pt]},every path/.style={line width=.6pt},lab/.style={font=\footnotesize,text=muted,align=center}]
+\node[box] (client) {User and\\counsellor app\\(Next.js)};
+\node[box,below=1.5cm of client] (admin) {Administrator app\\(Next.js)};
+\node[box,minimum width=4.4cm,minimum height=3.8cm,right=2.4cm of client,yshift=-1.4cm] (server) {\textbf{API server} (Express)\\[4pt]Sign-in and role checks\\Rate limits\\Crisis phrase check\\Encryption of message text\\Moderation};
+\node[box,right=2.4cm of server,yshift=1.4cm] (db) {MongoDB\\encrypted text,\\readable metadata};
+\node[box,dashed,below=1.5cm of db] (ai) {Groq API\\(optional, chatbot only)};
+\draw[<->] (client.east) -- node[lab,above]{HTTP,\\poll 4 s} (client.east -| server.west);
+\draw[<->] (admin.east) -- node[lab,above]{HTTP} (admin.east -| server.west);
+\draw[<->] (db.west -| server.east) -- (db.west);
+\draw[->,dashed] (ai.west -| server.east) -- node[lab,above]{text with no\\detected crisis} (ai.west);
+\end{tikzpicture}
+\end{document}

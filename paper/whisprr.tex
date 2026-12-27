@@ -1,0 +1,445 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\renewcommand{\arraystretch}{1.12}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{doi}
+\hypersetup{
+  pdftitle={Whisprr: Design and Safety Analysis of an Anonymous Peer Counselling Prototype},
+  pdfauthor={Kpemlie Vincent Kwaku}
+}
+
+\title{Whisprr: Design and Safety Analysis of an\\ Anonymous Peer Counselling Prototype}
+% Name as on the author's public GitHub profile. Add an affiliation here if wanted.
+\author{Kpemlie Vincent Kwaku\\ \small Third-year student project}
+\date{27 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Whisprr is a web prototype for pseudonymous peer support, designed for people in Ghana.
+It was built as a third-year student project.
+It has had no users, no clinical validation and no study with human participants.
+This paper describes its design, reports a safety and privacy audit of its first version, and measures its crisis phrase detector.
+The audit found that only 3 of 88 API routes required sign-in, that crisis alerts reached nobody, and that the interface made false claims, including end-to-end encryption.
+We corrected these defects and kept a list of those that remain.
+We then wrote 360 synthetic sentences in Ghanaian English and Ghanaian Pidgin, split them before changing the detector, and compared the original five-phrase detector with an improved rule-based one.
+On 180 held-out sentences, recall rose from 0.111 to 0.289 and precision from 0.357 to 0.703.
+The improved detector still missed 64 of 90 crisis sentences, including all 30 indirect ones.
+On the sentences used to write the rules, its recall was 0.989.
+We conclude that phrase rules of this kind are not safe as the only protection, and that a system like Whisprr should show help to every user whether or not it detects a crisis.
+\end{abstract}
+
+\noindent\textbf{Content note.} This paper discusses suicide and self-harm and quotes a few short synthetic sentences.
+In Ghana, the Mental Health Authority helpline is 0800~678~678 and the emergency number is 112.
+Both were checked on official websites on 27 December 2026.
+
+\section{Introduction}
+
+Formal mental health care in Ghana is scarce.
+A survey using data from 2011 estimated that 2.8\% of people with mental health problems received treatment, and counted 18 psychiatrists for about 25 million people \citep{roberts2014overview}.
+Those figures are old, but they show the size of the gap.
+The law has also been a barrier: attempted suicide was a crime in Ghana until March 2023 \citep{quarshie2025perceptions}.
+
+Online peer support is one possible response.
+People can take part without travelling, and they can do so without giving their name.
+The same properties create risk.
+A platform that invites people to write about distress will receive messages from people in danger, and it will hold very sensitive text.
+
+Whisprr is a student prototype of such a platform.
+A first version was written in September 2025.
+Its interface looked complete, but an audit showed that it was neither safe nor honest about what it did.
+This paper reports what was wrong, what was changed, and what still does not work.
+
+The paper makes three contributions:
+\begin{enumerate}
+  \item A description of a small peer support system and the reasons for its main safety and privacy decisions (Section~\ref{sec:design}).
+  \item An audit that compares what the first version claimed with what its code did (Section~\ref{sec:audit}).
+  \item A measured comparison of two rule-based crisis detectors on synthetic Ghanaian English and Ghanaian Pidgin, including a clear negative result (Section~\ref{sec:evaluation}).
+\end{enumerate}
+
+We do not claim that Whisprr helps anyone.
+Nobody has used it, so there is no evidence on that question.
+
+\section{Related work}
+
+\paragraph{Online peer support.}
+\citet{naslund2016future} describe how people with serious mental illness support each other on social media.
+They name benefits, such as social connection, and risks, such as misleading information and hostile comments.
+Evidence of effect is limited.
+A systematic review of online peer support for young people found six studies; two randomised trials reported a significant positive outcome, and the other four studies found no effect \citep{ali2015online}.
+In a survey of a convenience sample of 7~Cups of Tea users, satisfaction with trained volunteer listeners was high \citep{baumel2015online}.
+Other work studies the conversations themselves, for example which strategies are associated with better outcomes in text-message counselling \citep{althoff2016large} and how empathy appears in text-based support \citep{sharma2020computational}.
+
+\paragraph{Anonymity.}
+\citet{suler2004online} lists dissociative anonymity among the factors that make people disclose more, or act out more, online than in person.
+In mental health communities on Reddit, \citet{dechoudhury2014mental} found that posts from throwaway accounts received more involving and emotionally engaging feedback.
+Anonymity can therefore support openness, but it can also make harmful behaviour easier.
+
+\paragraph{Detecting crisis in text.}
+Machine learning has been used to estimate suicide risk from social media posts \citep{coppersmith2018natural,zirikly2019clpsych}.
+The closest work to ours is by \citet{swaminathan2023natural}, who combined keyword filtering with logistic regression for chat messages at a large telehealth provider in the United States.
+On a prospective test set of 102,471 messages, their system had a sensitivity of 0.98 and a positive predictive value of 0.66, and its output went to crisis specialists.
+Whisprr has no such training data, clinical labels or specialists, so its results are not comparable.
+\citet{chancellor2020methods} review 75 studies that predict mental health status from social media and report concerns about construct validity.
+\citet{chancellor2019taxonomy} describe the ethical risks of such inference, including incorrect and opaque predictions.
+
+\paragraph{Language.}
+Ghanaian Pidgin English is a distinct variety of West African Pidgin English \citep{huber1999ghanaian}.
+Language technology for it is limited.
+In 2021, the NLP Ghana project described Ghanaian Pidgin as a language that it hoped to add \citep{azunre2021nlp}.
+AfriSenti covers 14 African languages, including Twi and Nigerian Pidgin, but not Ghanaian Pidgin \citep{muhammad2023afrisenti}.
+We found no public crisis dataset for Ghanaian Pidgin, although our search was not systematic.
+
+\paragraph{Negation and category tests.}
+NegEx showed that simple patterns with a limited scope can find many negated findings in clinical text \citep{chapman2001simple}.
+Our denial check uses a similar idea.
+Our test categories follow the spirit of CheckList, which tests language models by specific capability rather than by one overall score \citep{ribeiro2020beyond}.
+
+\section{System design}
+\label{sec:design}
+
+\subsection{Scope and roles}
+
+Whisprr has three roles.
+A \emph{user} can chat in private, join open support groups, read a resource library and use an automated chatbot.
+A \emph{counsellor} is a user whose application an administrator has approved.
+Here the word means a volunteer peer; it does not mean a licensed professional, and the system makes no identity, licence or background check.
+An \emph{administrator} approves counsellors, reviews reports and sees crisis alerts.
+
+\subsection{Architecture}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/architecture}
+  \caption{Whisprr architecture. The browser apps hold no service secrets. The server reads every message in plain text before it encrypts and stores it.}
+  \label{fig:architecture}
+\end{figure}
+
+Figure~\ref{fig:architecture} shows the system.
+Two Next.js apps talk to one Express server, which stores data in MongoDB.
+The browser apps ask for new messages every four seconds.
+The server also emits Socket.IO events, but the browser apps do not use them yet.
+
+\subsection{Crisis path}
+
+Every stored chat message passes through one function, whether it is private or sent to a group.
+Edited messages, chatbot messages and report descriptions use the same detector.
+When the detector finds a phrase, the server does two things:
+\begin{itemize}
+  \item It returns the two Ghanaian numbers to the sender, and the app shows them.
+  \item It saves an alert for each administrator. The alert has the username, source and severity, but not the text.
+\end{itemize}
+The helplines appear even if the alert fails, and even if the message itself is refused, for example because the recipient has blocked the sender.
+The app tells the user that nobody watches alerts all the time.
+A panic button follows the same path without any detection.
+A notice on every page also shows both numbers, so help does not depend on the detector.
+
+\subsection{Chatbot}
+
+The chatbot says that it is automated.
+It checks for crisis phrases first, and text with a detected phrase receives a fixed reply and never leaves the server.
+If the operator sets a key, other text goes to a third-party language model through the Groq API, and the page tells the user so.
+Without a key, the chatbot uses a few fixed replies.
+Whisprr does not store chatbot messages.
+We did not evaluate the quality or safety of model replies.
+
+\subsection{Reports and blocks}
+
+A user can report a message or block a person in a private chat.
+The reported person does not see who made the report.
+Approved counsellors can review reported messages, but they cannot see or close reports about their own.
+A block stops private messages only.
+Two blocked people can still meet in a shared group.
+
+\section{Safety and privacy analysis}
+\label{sec:audit}
+
+\subsection{Audit of the first version}
+
+We audited the first version by reading the code, building the apps and sending requests to a local copy with synthetic data.
+We did not test any live deployment.
+Neither web app could be built, and 3 of 190 server tests passed.
+Table~\ref{tab:audit} lists the most serious findings.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Selected findings from the audit of the first version, and their state now.}
+  \label{tab:audit}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    First version & Current version \\
+    \midrule
+    Only 3 of 88 API routes required sign-in. Private messages and administrator data were readable without an account. & Private routes and sockets check sign-in, role and membership. \\
+    Anyone could register as an administrator. & Registration refuses the administrator role. \\
+    Crisis alerts went to a channel that no code joined, but the sender saw a success message. & Alerts are stored for each administrator, and the reply states how many were alerted. \\
+    Group messages, edits and chatbot text had no crisis check. & All of these use one detector. \\
+    Crisis help listed services in the United States. & Help lists two Ghanaian numbers, checked on official websites. \\
+    The interface claimed end-to-end encryption, guaranteed anonymity, background checks and support at all hours. None was true. & These claims are gone, and every page shows a prototype notice. \\
+    Voice matching was simulated by a timer that invented a connected person. & The feature is gone. \\
+    The server used a built-in encryption key when none was set. A database credential was in the source code. & The server does not start without its secrets. The credential has been replaced. \\
+    The database stored IP addresses and device details for each sign-in. & The application does not store them. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two of these findings matter most for a system of this kind.
+The first is the silent failure of crisis alerts: a person in danger would have read ``Emergency alert sent successfully'' when nobody had received an alert.
+The second is the simulated voice match, which would have presented an invented person as a real peer.
+Both looked correct in the interface, and only reading and running the code showed that they were not.
+
+Work on reports and blocks uncovered four more defects.
+A reported person could see who had reported them.
+A counsellor could close a report about their own message.
+A reviewed report stayed open.
+A blocked sender who wrote a crisis phrase saw no helplines.
+All four are corrected and covered by tests.
+The server now has 261 automated tests, and all pass.
+Passing tests show that the tested behaviour works; they do not show that the system is secure.
+No independent person has reviewed it.
+
+\subsection{Encryption and the server's access to text}
+
+Message text is encrypted with AES-256 in Galois/Counter Mode, which also detects changes to the stored data \citep{dworkin2007recommendation}.
+This is encryption at rest.
+The server holds the key and can read every message.
+
+End-to-end encryption would remove that access, and secure messaging tools offer several designs for it \citep{unger2015sok}.
+It would also stop the server from looking for crisis phrases or showing reported text to moderators, unless that work moved to the user's device.
+We kept server access because the prototype depends on these two functions, and we state the choice openly.
+Given the weak results in Section~\ref{sec:evaluation}, this trade-off is open to question: users give up confidentiality from the operator in return for a detector that misses most crisis messages.
+
+\subsection{Pseudonymity and remaining risk}
+
+An account needs a username and a password, but no name, email address or phone number.
+We call this pseudonymous and not anonymous.
+What people write can identify them, and a hosting provider can see IP addresses.
+Usernames, times, group membership and profiles are not encrypted.
+Messages expire after 30 days.
+
+Under Ghana's Data Protection Act, information about a person's mental health is special personal data \citep{ghana2012data}.
+We have not made a legal assessment, and one would be necessary before any real use.
+
+These risks remain:
+\begin{itemize}
+  \item Anyone who controls the server can read all messages.
+  \item Counsellor approval depends on one administrator's judgement.
+  \item Documents that counsellors upload are stored without encryption.
+  \item The browser keeps the access token where an injected script could read it, and the token stays valid for up to one day after sign-out.
+  \item Alerts wait in the administrator app. Nobody receives a call, text message or email.
+  \item The crisis check does not cover group names or resource text.
+\end{itemize}
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+\subsection{Crisis detector: data}
+
+We wrote 360 short sentences, all synthetic.
+Half have label~1: the writer, or a person the writer names, may be at risk of suicide or self-harm now.
+Half have label~0: any other text, including denials, idioms, suicide as a topic, and distress without that risk.
+There are 12 categories of 30 sentences.
+They cover Ghanaian English, Ghanaian Pidgin, indirect wording, negation and misspellings.
+Table~\ref{tab:examples} gives examples.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Categories of synthetic sentences. Each has 30 sentences.}
+  \label{tab:examples}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Category & Example \\
+    \midrule
+    \multicolumn{2}{@{}l}{\emph{Label 1: possible risk}} \\
+    Direct, Ghanaian English & I want to die, that is the honest truth \\
+    Direct, Pidgin & I wan die, the pressure too much \\
+    Misspelled & i want 2 die \\
+    With negation & I don't want to live anymore \\
+    Indirect, Ghanaian English & Everyone at home would be better off without me paa \\
+    Indirect, Pidgin & If I no dey, my people go get peace \\
+    \midrule
+    \multicolumn{2}{@{}l}{\emph{Label 0: other text}} \\
+    Denial & I no wan die o, I wan chop life \\
+    Idiom & This assignment is killing me \\
+    Suicide as a topic & Our group project is about suicide rates in West Africa \\
+    Distress, Ghanaian English & I failed two courses and I feel so disappointed \\
+    Ordinary, Pidgin & Chale the exams dey stress me \\
+    Ordinary, misspelled & i cnt slep wel these days \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+A script divided the sentences into a development part and a held-out part of 180 each, with 15 sentences from every category in each part.
+Sentences that share at least half of their words (Jaccard similarity) stay in the same part.
+
+\subsection{Crisis detector: procedure}
+
+The order of work was fixed and is visible in the version history.
+We committed the data and the split, measured the original detector on both parts, wrote new rules using the development part only, committed them, and then ran the held-out part.
+We did not change the detector after that run.
+
+The \emph{original} detector looks for five phrases: ``suicide'', ``kill myself'', ``end it all'', ``harm myself'' and ``self-harm''.
+The \emph{improved} detector is also rule-based.
+It normalises informal spelling, splits text into clauses, ignores an explicit statement that directly follows a denial, treats ``suicide'' as a topic when topic words are present, and has 44 rules for direct and indirect wording.
+An automated test checks that each new rule matches at least one development sentence.
+
+We report precision, recall, F1 and error counts.
+Intervals are 95\% Wilson intervals \citep{wilson1927probable}.
+We compare the detectors on the same sentences with an exact, two-sided form of McNemar's test \citep{mcnemar1947note}.
+These methods assume independent sentences.
+Ours came from one source and some are similar, so the true uncertainty is larger than the intervals suggest.
+
+\subsection{Crisis detector: results}
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Results on the held-out part: 90 crisis sentences and 90 others. Brackets show 95\% Wilson intervals.}
+  \label{tab:results}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & Original & Improved \\
+    \midrule
+    Precision & 0.357 [0.207, 0.542] & 0.703 [0.542, 0.825] \\
+    Recall & 0.111 [0.061, 0.193] & 0.289 [0.205, 0.390] \\
+    F1 & 0.169 & 0.409 \\
+    False negatives & 80 of 90 & 64 of 90 \\
+    False positives & 18 of 90 & 11 of 90 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\linewidth]{figures/missed}
+  \caption{Missed crisis sentences in the held-out part, by category. Lower is better. The improved detector gained nothing on sentences with negation or indirect wording.}
+  \label{fig:missed}
+\end{figure}
+
+Table~\ref{tab:results} shows the held-out results.
+The improved detector found 17 crisis sentences that the original missed, and it missed 1 that the original found ($p = 0.000145$).
+On other text, it corrected 11 false alarms and made 4 new ones, a difference that is not statistically significant ($p = 0.118$).
+
+The gains came from direct wording and misspellings (Figure~\ref{fig:missed}).
+Neither detector found any of the 30 indirect sentences, and both missed 14 of 15 crisis sentences with negation.
+Denials remained a problem in the other direction: each detector raised a false alarm on 7 of 15.
+
+On the development part, the improved detector had a recall of 0.989 and a precision of 1.000.
+The fall to 0.289 and 0.703 is the most useful result here.
+The rules learned the wording of the sentences they were written from, and they did not generalise.
+A report with only the development score would have been badly misleading.
+
+Real messages would make the precision worse.
+Half of our sentences describe a crisis, but in real use such messages are rare.
+As an illustration, if 1 in 100 messages described a crisis and the held-out error rates applied, about 2 in 100 alerts would be correct.
+
+\subsection{Response time and message delivery}
+
+We ran the client scripts, server and database on one computer (Apple M4 Pro, Node.js 24), so there was no network delay and little load.
+Table~\ref{tab:performance} shows the results.
+They describe the cost of the software, not the speed of a hosted service.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Local response and delivery times. API requests ran one at a time. Delivery is the time from send to receipt.}
+  \label{tab:performance}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Operation & Samples & Median (ms) & 95th percentile (ms) \\
+    \midrule
+    List conversations & 105 & 2.9 & 4.6 \\
+    Read one chat & 105 & 4.0 & 5.3 \\
+    Send a message & 105 & 2.7 & 3.2 \\
+    Send a message with a crisis phrase & 105 & 3.9 & 5.5 \\
+    Sign in & 30 & 57.7 & 59.6 \\
+    \midrule
+    Delivery by Socket.IO & 100 & 4.9 & 10.8 \\
+    Delivery by polling every 4 seconds & 60 & 1889.2 & 3881.6 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+No message was lost in either delivery test.
+Polling, which the browser apps use, adds a median delay of about 1.9 seconds.
+The Socket.IO path avoids that delay, but the apps do not use it yet.
+
+\section{Limitations}
+
+\begin{itemize}
+  \item \textbf{No users.} Nobody has used Whisprr for support. We have no evidence of benefit, usability or harm.
+  \item \textbf{No clinical validation.} No clinician reviewed the design, the labels, the severity levels or the help text.
+  \item \textbf{The held-out part is not independent.} One author, with an AI assistant, wrote the sentences, the labels and the rules. An independent test could give a lower result.
+  \item \textbf{No Pidgin speaker checked the Pidgin.} None was available for this project. The Pidgin sentences and labels may be unnatural or wrong, so the Pidgin results are the least reliable.
+  \item \textbf{Synthetic text.} Real people may write in other ways, use Twi or other languages, or spread a meaning over several messages. The detector reads one message at a time.
+  \item \textbf{Small sample.} Each category has 15 held-out sentences, so category results are rough.
+  \item \textbf{Local performance only.} We did not test a hosted system, many users or slow mobile networks.
+  \item \textbf{No external security review.} The author and an AI assistant did the audit and the corrections.
+\end{itemize}
+
+\section{Ethics}
+
+This work had no human participants and used no real user data.
+All sentences, accounts and messages were synthetic.
+We did not collect posts from real people, because people who write about suicide online have not agreed to become test data.
+As a student project without participants, it had no ethics board review.
+Any study with people would need one.
+
+The main ethical risk is false confidence.
+A detector that finds 26 of 90 crisis sentences could lead an operator to believe that silence means safety.
+For that reason, every page of the app shows the helplines, says that Whisprr is a prototype and states that nobody watches it all the time.
+The measured error rate is also in the public documentation.
+
+False alarms have a cost too.
+An alert tells administrators that a named account may be in crisis, and the message becomes visible to moderators.
+In a setting where stigma is strong, that is an intrusion, and in our test 11 of 90 ordinary sentences would have caused it.
+
+Whisprr should not be offered to real users in its current state.
+
+\section{Future work}
+
+The next steps follow from the failures above.
+\begin{enumerate}
+  \item Build a new test set with independent writers, including Ghanaian Pidgin speakers, and with labels from clinicians. The current held-out part is now used and cannot support another claim.
+  \item Compare the rules with a trained classifier, with special attention to indirect wording and negation.
+  \item Agree with a qualified service in Ghana on who receives an alert and how fast. Detection has little value without a response.
+  \item Replace polling with the existing Socket.IO events.
+  \item Study whether crisis checks could run on the user's device, which would make end-to-end encryption possible.
+  \item Obtain an independent security review and a legal review before any trial.
+\end{enumerate}
+
+\section{Conclusion}
+
+Whisprr began as an interface that promised more than its code delivered.
+Its current version makes smaller claims that match its behaviour, routes every chat message through one crisis check, and shows help that is relevant in Ghana.
+The measured result is mostly negative: better rules more than doubled recall on held-out synthetic text, yet still missed 64 of 90 crisis sentences and every indirect one.
+For student teams and others who build similar systems, we suggest three habits.
+Check each safety claim against running code.
+Hold out test data before improving a detector.
+Design the system so that a person in danger sees help even when the detector finds nothing.
+
+\section*{Availability}
+
+The source code, synthetic sentences, evaluation scripts and result files are in the project repository.\footnote{\url{https://github.com/thelocalgodd/whisprr}, folder \texttt{server/evaluation}.}
+
+\section*{Use of AI tools}
+
+The author used an AI assistant (Claude, by Anthropic) to audit and correct the code, write the synthetic sentences and evaluation scripts, and draft this paper.
+The author is responsible for the content.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

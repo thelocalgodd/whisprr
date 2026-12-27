@@ -1,0 +1,19 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{helvet}\renewcommand{\familydefault}{\sfdefault}
+\definecolor{ink}{HTML}{191919}\definecolor{muted}{HTML}{666666}\definecolor{hair}{HTML}{DDDDDD}
+\definecolor{sone}{HTML}{257DE0}\definecolor{stwo}{HTML}{F47230}
+% Values: server/evaluation/crisis/results/{baseline,current}-test.json
+\begin{document}
+\begin{tikzpicture}[x=.56cm,y=1cm,font=\small,text=ink]
+\foreach \v in {0,5,10,15} {\draw[hair,line width=.4pt] (\v,.45) -- (\v,-5.6); \node[text=muted,font=\footnotesize] at (\v,-5.85) {\v};}
+\newcommand{\databar}[4]{\fill[#4] (0,#1) -- (#2,#1) {[rounded corners=1.6pt] -- (#2,#1-.26) -- (0,#1-.26)} -- cycle; \fill[#4] (0,#1) rectangle (.2,#1-.26); \node[anchor=west,font=\footnotesize,inner sep=2pt] at (#2+.08,#1-.13) {#3};}
+\foreach \name/\a/\b [count=\i from 0] in {{Direct, Ghanaian English}/10/6,{Direct, Pidgin}/11/5,Misspelled/15/9,With negation/14/14,{Indirect, Ghanaian English}/15/15,{Indirect, Pidgin}/15/15} {
+  \node[anchor=east] at (-.25,-\i) {\name};
+  \databar{.28-\i}{\a}{\a}{sone}
+  \databar{-.02-\i}{\b}{\b}{stwo}
+}
+\node[text=muted,font=\footnotesize] at (7.5,-6.3) {Missed crisis sentences, of 15 in each category};
+\fill[sone] (0,.85) rectangle (.4,1.07); \node[anchor=west,font=\footnotesize] at (.45,.96) {Original};
+\fill[stwo] (4,.85) rectangle (4.4,1.07); \node[anchor=west,font=\footnotesize] at (4.45,.96) {Improved};
+\end{tikzpicture}
+\end{document}
