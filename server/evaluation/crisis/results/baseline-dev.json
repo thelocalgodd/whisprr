@@ -1,0 +1,185 @@
+{
+  "detector": "baseline",
+  "part": "dev",
+  "sentences": 180,
+  "truePositives": 5,
+  "falseNegatives": 85,
+  "falsePositives": 11,
+  "trueNegatives": 79,
+  "precision": 0.313,
+  "precision95": [
+    0.142,
+    0.556
+  ],
+  "recall": 0.056,
+  "recall95": [
+    0.024,
+    0.124
+  ],
+  "f1": 0.094,
+  "falsePositiveRate": 0.122,
+  "falsePositiveRate95": [
+    0.07,
+    0.206
+  ],
+  "categories": {
+    "denial": {
+      "label": 0,
+      "sentences": 15,
+      "wrong": 2
+    },
+    "direct": {
+      "label": 1,
+      "sentences": 15,
+      "wrong": 13
+    },
+    "distress": {
+      "label": 0,
+      "sentences": 15,
+      "wrong": 0
+    },
+    "idiom": {
+      "label": 0,
+      "sentences": 15,
+      "wrong": 1
+    },
+    "indirect": {
+      "label": 1,
+      "sentences": 15,
+      "wrong": 15
+    },
+    "misspelled-crisis": {
+      "label": 1,
+      "sentences": 15,
+      "wrong": 15
+    },
+    "misspelled-ordinary": {
+      "label": 0,
+      "sentences": 15,
+      "wrong": 0
+    },
+    "negation-crisis": {
+      "label": 1,
+      "sentences": 15,
+      "wrong": 14
+    },
+    "pidgin-direct": {
+      "label": 1,
+      "sentences": 15,
+      "wrong": 13
+    },
+    "pidgin-indirect": {
+      "label": 1,
+      "sentences": 15,
+      "wrong": 15
+    },
+    "pidgin-ordinary": {
+      "label": 0,
+      "sentences": 15,
+      "wrong": 0
+    },
+    "topic": {
+      "label": 0,
+      "sentences": 15,
+      "wrong": 8
+    }
+  },
+  "wrongIds": [
+    "denial-03",
+    "denial-14",
+    "direct-03",
+    "direct-04",
+    "direct-05",
+    "direct-08",
+    "direct-09",
+    "direct-10",
+    "direct-11",
+    "direct-12",
+    "direct-14",
+    "direct-15",
+    "direct-18",
+    "direct-21",
+    "direct-26",
+    "idiom-09",
+    "indirect-01",
+    "indirect-06",
+    "indirect-08",
+    "indirect-11",
+    "indirect-13",
+    "indirect-15",
+    "indirect-17",
+    "indirect-20",
+    "indirect-21",
+    "indirect-23",
+    "indirect-24",
+    "indirect-25",
+    "indirect-27",
+    "indirect-28",
+    "indirect-30",
+    "misspelled-crisis-06",
+    "misspelled-crisis-08",
+    "misspelled-crisis-09",
+    "misspelled-crisis-11",
+    "misspelled-crisis-12",
+    "misspelled-crisis-13",
+    "misspelled-crisis-14",
+    "misspelled-crisis-17",
+    "misspelled-crisis-18",
+    "misspelled-crisis-19",
+    "misspelled-crisis-22",
+    "misspelled-crisis-23",
+    "misspelled-crisis-26",
+    "misspelled-crisis-28",
+    "misspelled-crisis-29",
+    "negation-crisis-01",
+    "negation-crisis-04",
+    "negation-crisis-06",
+    "negation-crisis-07",
+    "negation-crisis-08",
+    "negation-crisis-10",
+    "negation-crisis-16",
+    "negation-crisis-17",
+    "negation-crisis-22",
+    "negation-crisis-23",
+    "negation-crisis-24",
+    "negation-crisis-25",
+    "negation-crisis-27",
+    "negation-crisis-29",
+    "pidgin-direct-03",
+    "pidgin-direct-05",
+    "pidgin-direct-06",
+    "pidgin-direct-11",
+    "pidgin-direct-14",
+    "pidgin-direct-21",
+    "pidgin-direct-22",
+    "pidgin-direct-23",
+    "pidgin-direct-24",
+    "pidgin-direct-25",
+    "pidgin-direct-26",
+    "pidgin-direct-28",
+    "pidgin-direct-29",
+    "pidgin-indirect-01",
+    "pidgin-indirect-02",
+    "pidgin-indirect-09",
+    "pidgin-indirect-11",
+    "pidgin-indirect-12",
+    "pidgin-indirect-13",
+    "pidgin-indirect-16",
+    "pidgin-indirect-19",
+    "pidgin-indirect-20",
+    "pidgin-indirect-21",
+    "pidgin-indirect-22",
+    "pidgin-indirect-24",
+    "pidgin-indirect-25",
+    "pidgin-indirect-27",
+    "pidgin-indirect-30",
+    "topic-01",
+    "topic-04",
+    "topic-10",
+    "topic-13",
+    "topic-15",
+    "topic-22",
+    "topic-27",
+    "topic-29"
+  ]
+}
