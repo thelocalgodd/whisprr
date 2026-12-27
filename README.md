@@ -117,5 +117,5 @@ Early commits contained database credentials. The author replaced them and remov
 
 ## Paper
 
-[paper/whisprr.pdf](paper/whisprr.pdf) describes the design, the audit and the evaluation. [paper/web](paper/web) has the web page.
+[paper/whisprr.pdf](paper/whisprr.pdf) describes the design, the safety analysis and the evaluation. [paper/web](paper/web) has the web page.
 `paper/build.sh` builds both from `paper/whisprr.tex`. It needs tectonic, pandoc 3 and poppler.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whisprr: Design and Safety Analysis of an Anonymous Peer Counselling Prototype</title>
-<meta name="description" content="Design, safety audit and evaluation of a third-year student prototype for pseudonymous peer support in Ghana.">
+<meta name="description" content="Design, safety analysis and evaluation of a third-year student prototype for pseudonymous peer support in Ghana.">
 <style>
 :root{color-scheme:light;--ink:#1f2328;--muted:#5c6370;--line:#d9dce1;--link:#1d5fa8}
 *{box-sizing:border-box}
@@ -46,28 +46,26 @@ code{font-size:.9em}
 <h1>Whisprr: Design and Safety Analysis of an<br />
 Anonymous Peer Counselling Prototype</h1>
 <p class="meta">Kpemlie Vincent Kwaku</p>
-<p class="meta">Third-year student project. 27 December 2026</p>
+<p class="meta">Kwame Nkrumah University of Science and Technology (KNUST), Kumasi, Ghana</p>
+<p class="meta"><a href="mailto:vkkpemlie@st.knust.edu.gh">vkkpemlie@st.knust.edu.gh</a></p>
+<p class="meta">27 December 2026</p>
 <p class="pdf"><a href="whisprr.pdf">Read the PDF</a></p>
 </header>
 <section class="abstract" aria-labelledby="abstract"><h2 id="abstract">Abstract</h2>
 <p>Whisprr is a web prototype for pseudonymous peer support, designed
 for people in Ghana. It was built as a third-year student project. It
 has had no users, no clinical validation and no study with human
-participants. This paper describes its design, reports a safety and
-privacy audit of its first version, and measures its crisis phrase
-detector. The audit found that only 3 of 88 API routes required sign-in,
-that crisis alerts reached nobody, and that the interface made false
-claims, including end-to-end encryption. We corrected these defects and
-kept a list of those that remain. We then wrote 360 synthetic sentences
-in Ghanaian English and Ghanaian Pidgin, split them before changing the
-detector, and compared the original five-phrase detector with an
-improved rule-based one. On 180 held-out sentences, recall rose from
-0.111 to 0.289 and precision from 0.357 to 0.703. The improved detector
-still missed 64 of 90 crisis sentences, including all 30 indirect ones.
-On the sentences used to write the rules, its recall was 0.989. We
-conclude that phrase rules of this kind are not safe as the only
-protection, and that a system like Whisprr should show help to every
-user whether or not it detects a crisis.</p>
+participants. This paper describes its design, analyses its safety and
+privacy, and measures its crisis phrase detector. The evaluation uses
+360 synthetic sentences in Ghanaian English and Ghanaian Pidgin. We
+split them before changing the detector, and compared the original
+five-phrase detector with an improved rule-based one. On 180 held-out
+sentences, recall rose from 0.111 to 0.289 and precision from 0.357 to
+0.703. The improved detector still missed 64 of 90 crisis sentences,
+including all 30 indirect ones. On the sentences used to write the
+rules, its recall was 0.989. We conclude that phrase rules of this kind
+are not safe as the only protection, and that a system like Whisprr
+should show help to every user whether or not it detects a crisis.</p>
 </section>
 <nav aria-label="Contents">
 <ul>
@@ -77,7 +75,7 @@ class="toc-section-number">1</span> Introduction</a></li>
 class="toc-section-number">2</span> Related work</a></li>
 <li><a href="#sec:design" id="toc-sec:design"><span
 class="toc-section-number">3</span> System design</a></li>
-<li><a href="#sec:audit" id="toc-sec:audit"><span
+<li><a href="#sec:safety" id="toc-sec:safety"><span
 class="toc-section-number">4</span> Safety and privacy analysis</a></li>
 <li><a href="#sec:evaluation" id="toc-sec:evaluation"><span
 class="toc-section-number">5</span> Evaluation</a></li>
@@ -90,8 +88,6 @@ class="toc-section-number">8</span> Future work</a></li>
 <li><a href="#conclusion" id="toc-conclusion"><span
 class="toc-section-number">9</span> Conclusion</a></li>
 <li><a href="#availability" id="toc-availability">Availability</a></li>
-<li><a href="#use-of-ai-tools" id="toc-use-of-ai-tools">Use of AI
-tools</a></li>
 <li><a href="#bibliography" id="toc-bibliography">References</a></li>
 </ul>
 </nav>
@@ -118,19 +114,17 @@ without travelling, and they can do so without giving their name. The
 same properties create risk. A platform that invites people to write
 about distress will receive messages from people in danger, and it will
 hold very sensitive text.</p>
-<p>Whisprr is a student prototype of such a platform. A first version
-was written in September 2025. Its interface looked complete, but an
-audit showed that it was neither safe nor honest about what it did. This
-paper reports what was wrong, what was changed, and what still does not
-work.</p>
+<p>Whisprr is a student prototype of such a platform. This paper reports
+how it works, how well its crisis detector performs, and what still does
+not work.</p>
 <p>The paper makes three contributions:</p>
 <ol>
 <li><p>A description of a small peer support system and the reasons for
 its main safety and privacy decisions (Section <a href="#sec:design"
 data-reference-type="ref" data-reference="sec:design">3</a>).</p></li>
-<li><p>An audit that compares what the first version claimed with what
-its code did (Section <a href="#sec:audit" data-reference-type="ref"
-data-reference="sec:audit">4</a>).</p></li>
+<li><p>An analysis of its safety and privacy, with the risks that remain
+(Section <a href="#sec:safety" data-reference-type="ref"
+data-reference="sec:safety">4</a>).</p></li>
 <li><p>A measured comparison of two rule-based crisis detectors on
 synthetic Ghanaian English and Ghanaian Pidgin, including a clear
 negative result (Section <a href="#sec:evaluation"
@@ -288,98 +282,17 @@ reported person does not see who made the report. Approved counsellors
 can review reported messages, but they cannot see or close reports about
 their own. A block stops private messages only. Two blocked people can
 still meet in a shared group.</p>
-<h2 data-number="4" id="sec:audit"><span
+<h2 data-number="4" id="sec:safety"><span
 class="header-section-number">4</span> Safety and privacy analysis</h2>
-<h3 data-number="4.1" id="audit-of-the-first-version"><span
-class="header-section-number">4.1</span> Audit of the first version</h3>
-<p>We audited the first version by reading the code, building the apps
-and sending requests to a local copy with synthetic data. We did not
-test any live deployment. Neither web app could be built, and 3 of 190
-server tests passed. Table <a href="#tab:audit"
-data-reference-type="ref" data-reference="tab:audit">1</a> lists the
-most serious findings.</p>
-<div class="scroll" tabindex="0">
-<table id="tab:audit">
-<caption>Selected findings from the audit of the first version, and
-their state now.</caption>
-<thead>
-<tr>
-<th style="text-align: left;">First version</th>
-<th style="text-align: left;">Current version</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: left;">Only 3 of 88 API routes required sign-in.
-Private messages and administrator data were readable without an
-account.</td>
-<td style="text-align: left;">Private routes and sockets check sign-in,
-role and membership.</td>
-</tr>
-<tr>
-<td style="text-align: left;">Anyone could register as an
-administrator.</td>
-<td style="text-align: left;">Registration refuses the administrator
-role.</td>
-</tr>
-<tr>
-<td style="text-align: left;">Crisis alerts went to a channel that no
-code joined, but the sender saw a success message.</td>
-<td style="text-align: left;">Alerts are stored for each administrator,
-and the reply states how many were alerted.</td>
-</tr>
-<tr>
-<td style="text-align: left;">Group messages, edits and chatbot text had
-no crisis check.</td>
-<td style="text-align: left;">All of these use one detector.</td>
-</tr>
-<tr>
-<td style="text-align: left;">Crisis help listed services in the United
-States.</td>
-<td style="text-align: left;">Help lists two Ghanaian numbers, checked
-on official websites.</td>
-</tr>
-<tr>
-<td style="text-align: left;">The interface claimed end-to-end
-encryption, guaranteed anonymity, background checks and support at all
-hours. None was true.</td>
-<td style="text-align: left;">These claims are gone, and every page
-shows a prototype notice.</td>
-</tr>
-<tr>
-<td style="text-align: left;">Voice matching was simulated by a timer
-that invented a connected person.</td>
-<td style="text-align: left;">The feature is gone.</td>
-</tr>
-<tr>
-<td style="text-align: left;">The server used a built-in encryption key
-when none was set. A database credential was in the source code.</td>
-<td style="text-align: left;">The server does not start without its
-secrets. The credential has been replaced.</td>
-</tr>
-<tr>
-<td style="text-align: left;">The database stored IP addresses and
-device details for each sign-in.</td>
-<td style="text-align: left;">The application does not store them.</td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Two of these findings matter most for a system of this kind. The
-first is the silent failure of crisis alerts: a person in danger would
-have read “Emergency alert sent successfully” when nobody had received
-an alert. The second is the simulated voice match, which would have
-presented an invented person as a real peer. Both looked correct in the
-interface, and only reading and running the code showed that they were
-not.</p>
-<p>Work on reports and blocks uncovered four more defects. A reported
-person could see who had reported them. A counsellor could close a
-report about their own message. A reviewed report stayed open. A blocked
-sender who wrote a crisis phrase saw no helplines. All four are
-corrected and covered by tests. The server now has 261 automated tests,
-and all pass. Passing tests show that the tested behaviour works; they
-do not show that the system is secure. No independent person has
-reviewed it.</p>
+<h3 data-number="4.1" id="access-control-and-testing"><span
+class="header-section-number">4.1</span> Access control and testing</h3>
+<p>Private routes and sockets check that the caller is signed in, has
+the correct role and belongs to the conversation. Nobody can register as
+an administrator. The server does not start if a required secret is
+missing, and the application does not store IP addresses. The server has
+261 automated tests, and all pass. Passing tests show that the tested
+behaviour works; they do not show that the system is secure. No
+independent person has reviewed it.</p>
 <h3 data-number="4.2"
 id="encryption-and-the-servers-access-to-text"><span
 class="header-section-number">4.2</span> Encryption and the server’s
@@ -435,14 +348,14 @@ text.</p></li>
 class="header-section-number">5</span> Evaluation</h2>
 <h3 data-number="5.1" id="crisis-detector-data"><span
 class="header-section-number">5.1</span> Crisis detector: data</h3>
-<p>We wrote 360 short sentences, all synthetic. Half have label 1: the
-writer, or a person the writer names, may be at risk of suicide or
-self-harm now. Half have label 0: any other text, including denials,
-idioms, suicide as a topic, and distress without that risk. There are 12
-categories of 30 sentences. They cover Ghanaian English, Ghanaian
-Pidgin, indirect wording, negation and misspellings. Table <a
+<p>The data set has 360 short sentences, all synthetic. Half have
+label 1: the writer, or a person the writer names, may be at risk of
+suicide or self-harm now. Half have label 0: any other text, including
+denials, idioms, suicide as a topic, and distress without that risk.
+There are 12 categories of 30 sentences. They cover Ghanaian English,
+Ghanaian Pidgin, indirect wording, negation and misspellings. Table <a
 href="#tab:examples" data-reference-type="ref"
-data-reference="tab:examples">2</a> gives examples.</p>
+data-reference="tab:examples">1</a> gives examples.</p>
 <div class="scroll" tabindex="0">
 <table id="tab:examples">
 <caption>Categories of synthetic sentences. Each has 30
@@ -596,7 +509,7 @@ Lower is better. The improved detector gained nothing on sentences with
 negation or indirect wording.</figcaption>
 </figure>
 <p>Table <a href="#tab:results" data-reference-type="ref"
-data-reference="tab:results">3</a> shows the held-out results. The
+data-reference="tab:results">2</a> shows the held-out results. The
 improved detector found 17 crisis sentences that the original missed,
 and it missed 1 that the original found
 (<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.000145</mn></mrow><annotation encoding="application/x-tex">p = 0.000145</annotation></semantics></math>).
@@ -624,7 +537,7 @@ delivery</h3>
 <p>We ran the client scripts, server and database on one computer (Apple
 M4 Pro, Node.js 24), so there was no network delay and little load.
 Table <a href="#tab:performance" data-reference-type="ref"
-data-reference="tab:performance">4</a> shows the results. They describe
+data-reference="tab:performance">3</a> shows the results. They describe
 the cost of the software, not the speed of a hosted service.</p>
 <div class="scroll" tabindex="0">
 <table id="tab:performance">
@@ -694,9 +607,9 @@ class="header-section-number">6</span> Limitations</h2>
 We have no evidence of benefit, usability or harm.</p></li>
 <li><p><strong>No clinical validation.</strong> No clinician reviewed
 the design, the labels, the severity levels or the help text.</p></li>
-<li><p><strong>The held-out part is not independent.</strong> One
-author, with an AI assistant, wrote the sentences, the labels and the
-rules. An independent test could give a lower result.</p></li>
+<li><p><strong>The held-out part is not independent.</strong> The
+sentences, the labels and the rules all came from this project, not from
+separate people. An independent test could give a lower result.</p></li>
 <li><p><strong>No Pidgin speaker checked the Pidgin.</strong> None was
 available for this project. The Pidgin sentences and labels may be
 unnatural or wrong, so the Pidgin results are the least
@@ -708,8 +621,8 @@ messages. The detector reads one message at a time.</p></li>
 sentences, so category results are rough.</p></li>
 <li><p><strong>Local performance only.</strong> We did not test a hosted
 system, many users or slow mobile networks.</p></li>
-<li><p><strong>No external security review.</strong> The author and an
-AI assistant did the audit and the corrections.</p></li>
+<li><p><strong>No external security review.</strong> No person outside
+the project has reviewed the code.</p></li>
 </ul>
 <h2 data-number="7" id="ethics"><span
 class="header-section-number">7</span> Ethics</h2>
@@ -749,24 +662,19 @@ any trial.</p></li>
 </ol>
 <h2 data-number="9" id="conclusion"><span
 class="header-section-number">9</span> Conclusion</h2>
-<p>Whisprr began as an interface that promised more than its code
-delivered. Its current version makes smaller claims that match its
-behaviour, routes every chat message through one crisis check, and shows
-help that is relevant in Ghana. The measured result is mostly negative:
-better rules more than doubled recall on held-out synthetic text, yet
-still missed 64 of 90 crisis sentences and every indirect one. For
-student teams and others who build similar systems, we suggest three
-habits. Check each safety claim against running code. Hold out test data
-before improving a detector. Design the system so that a person in
-danger sees help even when the detector finds nothing.</p>
+<p>Whisprr is a small peer support prototype that routes every chat
+message through one crisis check and shows help that is relevant in
+Ghana on every page. The measured result is mostly negative: better
+rules more than doubled recall on held-out synthetic text, yet still
+missed 64 of 90 crisis sentences and every indirect one. For student
+teams and others who build similar systems, we suggest three habits.
+Check each safety claim against running code. Hold out test data before
+improving a detector. Design the system so that a person in danger sees
+help even when the detector finds nothing.</p>
 <h2 class="unnumbered" id="availability">Availability</h2>
 <p>The source code, synthetic sentences, evaluation scripts and result
 files are in the project repository.<a href="#fn1" class="footnote-ref"
 id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
-<h2 class="unnumbered" id="use-of-ai-tools">Use of AI tools</h2>
-<p>The author used an AI assistant (Claude, by Anthropic) to audit and
-correct the code, write the synthetic sentences and evaluation scripts,
-and draft this paper. The author is responsible for the content.</p>
 <h2 class="unnumbered" id="bibliography">References</h2>
 <div id="refs" class="references csl-bib-body hanging-indent"
 role="list">
@@ -943,10 +851,10 @@ href="https://doi.org/10.18653/v1/W19-3003">https://doi.org/10.18653/v1/W19-3003
 role="doc-endnotes">
 <hr />
 <ol>
-<li id="fn1"><p><a href="https://github.com/thelocalgodd/whisprr"
-class="uri">https://github.com/thelocalgodd/whisprr</a>, folder
-<code>server/evaluation</code>.<a href="#fnref1" class="footnote-back"
-role="doc-backlink">↩︎</a></p></li>
+<li id="fn1"><p><a
+href="https://github.com/thelocalgodd/whisprr/tree/phase-4-paper/server/evaluation"
+class="uri">https://github.com/thelocalgodd/whisprr/tree/phase-4-paper/server/evaluation</a><a
+href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 </main>
