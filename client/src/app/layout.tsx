@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { PrototypeNotice } from "@/components/safety/PrototypeNotice";
 import { Toaster } from "sonner";
 
 const inter = Inter({
@@ -10,8 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "whisprr | anonymous peer counselling",
-  description: "whisprr | anonymous peer counselling",
+  title: "whisprr | peer counselling prototype",
+  description:
+    "A student prototype for pseudonymous peer support. Not a counselling or emergency service.",
 };
 
 export default function RootLayout({
@@ -22,6 +24,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.variable} antialiased`}>
+        <PrototypeNotice />
         <AuthProvider>
           {children}
           <Toaster />
