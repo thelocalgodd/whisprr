@@ -82,7 +82,6 @@ fs.writeFileSync(
   JSON.stringify(report, null, 2) + "\n"
 );
 
-const { categories, wrongIds, ...summary } = report;
-console.log(JSON.stringify(summary));
-console.table(categories);
+console.log(JSON.stringify({ ...report, categories: undefined, wrongIds: undefined }));
+console.table(report.categories);
 if (part === "dev") wrong.forEach((row) => console.log(row.id, "|", row.text));

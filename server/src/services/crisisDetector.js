@@ -1,26 +1,56 @@
-// Baseline detector: the five phrases of the original live list, unchanged.
-// It misses most indirect wording. Phase 3 measures it before any improvement.
-const CRISIS_PHRASES = [
-  "suicide",
-  "kill myself",
-  "end it all",
-  "harm myself",
-  "self-harm",
-];
+const { toClauses } = require("./crisisText");
+const {
+  EXPLICIT_RULES,
+  PERSONAL_RULES,
+  INDIRECT_RULES,
+  FIRST_PERSON,
+  TOPIC,
+  DENIAL_BEFORE,
+} = require("./crisisRules");
 
-const severityFor = (matchCount) => {
-  if (matchCount >= 3) return "critical";
-  if (matchCount === 2) return "high";
-  return "medium";
+// This is a word filter, not a clinical tool. It misses many crisis messages.
+// server/evaluation/README.md has the measured error rates.
+
+const SHORT_TEXT_WORDS = 4;
+
+const isDenied = (clause, match) =>
+  DENIAL_BEFORE.test(clause.slice(0, match.index).trim());
+
+const findMatches = (clauses, rules, { allowDenial = false } = {}) =>
+  rules.flatMap(({ id, pattern }) =>
+    clauses.flatMap((clause) =>
+      [...clause.matchAll(pattern)]
+        .filter((match) => allowDenial || !isDenied(clause, match))
+        .map((match) => ({ id, text: match[0] }))
+    )
+  );
+
+const severityFor = (explicit) => {
+  const kinds = new Set(explicit.map((match) => match.id)).size;
+  if (kinds >= 2) return "critical";
+  return kinds === 1 ? "high" : "medium";
 };
 
 const detectCrisis = (text) => {
-  const lowerText = String(text || "").toLowerCase();
-  const phrases = CRISIS_PHRASES.filter((phrase) => lowerText.includes(phrase));
+  const clauses = toClauses(text);
+  const whole = clauses.join(" ");
+  const isShort = whole.split(" ").length <= SHORT_TEXT_WORDS;
+  const isPersonal =
+    (isShort || FIRST_PERSON.test(whole)) && !TOPIC.test(whole);
 
-  return phrases.length > 0
-    ? { detected: true, phrases, severity: severityFor(phrases.length) }
-    : { detected: false, phrases: [], severity: null };
+  const explicit = [
+    ...findMatches(clauses, EXPLICIT_RULES),
+    ...(isPersonal ? findMatches(clauses, PERSONAL_RULES) : []),
+  ];
+  const indirect = findMatches(clauses, INDIRECT_RULES, { allowDenial: true });
+  const matches = [...explicit, ...indirect];
+
+  return {
+    detected: matches.length > 0,
+    phrases: [...new Set(matches.map((match) => match.text))],
+    ruleIds: [...new Set(matches.map((match) => match.id))],
+    severity: matches.length > 0 ? severityFor(explicit) : null,
+  };
 };
 
-module.exports = { detectCrisis, CRISIS_PHRASES };
+module.exports = { detectCrisis };
