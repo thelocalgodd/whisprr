@@ -10,7 +10,7 @@ const TOPICS = [
   {
     title: "Crisis Phrases",
     icon: Heart,
-    text: "The server looks for a few fixed English phrases. It then shows helplines and saves an alert for administrators. It misses many messages from people in danger.",
+    text: "The server looks for fixed English and Pidgin phrases. It then shows helplines and saves an alert for administrators. In our test with synthetic text, it missed 64 of 90 crisis messages.",
   },
   {
     title: "Counselor Approval",

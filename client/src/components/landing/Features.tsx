@@ -30,7 +30,7 @@ const FEATURES = [
     icon: Heart,
     text: "See Ghana helpline numbers on each page. Leave an alert for the administrators.",
     points: [
-      "Finds only a few fixed crisis phrases",
+      "Missed most crisis messages in our test",
       "Nobody watches alerts all the time",
     ],
   },
