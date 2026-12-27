@@ -232,6 +232,21 @@ describe("Access control", () => {
     expect(list.body.groups).toHaveLength(0);
   });
 
+  test("the public list has no private group, for any setting or filter", async () => {
+    await Group.create({
+      name: "Private group",
+      description: "A private synthetic group",
+      category: "stress",
+      type: "private",
+      creator: counselor.id,
+      settings: { isPublic: true },
+    });
+    for (const query of ["", "?type=private", "?search=Private"]) {
+      const list = await request(app).get(`/api/groups${query}`).expect(200);
+      expect(list.body.groups).toHaveLength(0);
+    }
+  });
+
   test("my-groups and conversations contain only the user's own items", async () => {
     await Group.create({
       name: "Other group",

@@ -85,6 +85,7 @@ const getGroups = asyncHandler(async (req, res) => {
     isActive: true,
     isArchived: false,
     "settings.isPublic": true,
+    type: { $ne: "private" },
   };
 
   if (category && category !== "all") {
@@ -92,7 +93,7 @@ const getGroups = asyncHandler(async (req, res) => {
   }
 
   if (type && type !== "all") {
-    filter.type = type;
+    filter.type = { $eq: type, $ne: "private" };
   }
 
   if (search) {
