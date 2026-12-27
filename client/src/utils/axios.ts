@@ -1,73 +1,51 @@
-import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError } from "axios";
 
-// Create axios instance
 const api = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://whisprr-api.onrender.com/api',
-    timeout: 30000,
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    withCredentials: true,
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api",
+  timeout: 30000,
 });
 
-// Request interceptor to add auth token
-api.interceptors.request.use(
-    (config: InternalAxiosRequestConfig) => {
-        // Get token from localStorage
-        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-        
-        if (token && config.headers) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        
-        return config;
-    },
-    (error: AxiosError) => {
-        return Promise.reject(error);
-    }
-);
+/** An API failure with a message that a page can show. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 
-// Response interceptor for handling common errors
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
 api.interceptors.response.use(
-    (response: AxiosResponse) => {
-        return response;
-    },
-    async (error: AxiosError) => {
-        const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-        
-        // Handle 401 errors (unauthorized)
-        if (error.response?.status === 401 && !originalRequest._retry) {
-            originalRequest._retry = true;
-            
-            // Clear token and redirect to login
-            if (typeof window !== 'undefined') {
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                window.location.href = '/login';
-            }
-        }
-        
-        // Handle network errors
-        if (!error.response) {
-            console.error('Network Error:', error.message);
-            return Promise.reject({
-                message: 'Network error. Please check your connection and try again.',
-                type: 'network'
-            });
-        }
-        
-        // Handle other HTTP errors
-        const errorMessage = (error.response?.data as any)?.message ||
-                            (error.response?.data as any)?.error ||
-                            `HTTP ${error.response?.status} Error`;
-
-        console.error('API Error:', errorMessage);
-        return Promise.reject({
-            message: errorMessage,
-            status: error.response?.status,
-            data: error.response?.data
-        });
+  (response) => response,
+  (error: AxiosError<{ error?: string }>) => {
+    if (!error.response) {
+      return Promise.reject(
+        new ApiError("Network error. Check your connection and try again.")
+      );
     }
+    const { status, data } = error.response;
+    const hadToken = Boolean(error.config?.headers.Authorization);
+
+    // The session ended. A wrong password at sign-in has no token.
+    if (status === 401 && hadToken) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.assign("/login");
+    }
+    return Promise.reject(
+      new ApiError(data?.error || `The request failed (${status})`, status)
+    );
+  }
 );
+
+export const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
 
 export default api;

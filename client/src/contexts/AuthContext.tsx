@@ -1,134 +1,88 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
 import {
-  Login as LoginService,
-  Register as RegisterService,
-  Logout as LogoutService,
-  type User as BackendUser,
-} from "@/services/auth";
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { authApi, type Role, type Session, type User } from "@/lib/api";
 
 interface AuthContextType {
-  user: BackendUser | null;
+  user: User | null;
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
-  register: (
-    username: string,
-    email: string,
-    password: string,
-    fullName: string,
-    role?: string
-  ) => Promise<void>;
-  logout: () => Promise<void>;
+  register: (username: string, password: string, role: Role) => Promise<void>;
+  logout: () => void;
+  saveSession: (session: Session) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const homeFor = (role: Role) =>
+  role === "counselor" ? "/counselor/dashboard" : "/dashboard";
+
+const readStoredUser = (): User | null => {
+  const stored = localStorage.getItem("user");
+  return stored && localStorage.getItem("token") ? JSON.parse(stored) : null;
+};
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<BackendUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    // Check for existing backend session
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
+    setUser(readStoredUser());
     setIsLoading(false);
   }, []);
 
-  const login = async (username: string, password: string) => {
-    try {
-      const response = await LoginService(username, password);
-      if (response.success) {
-        setUser(response.user);
-        localStorage.setItem("user", JSON.stringify(response.user));
-        localStorage.setItem("token", response.token);
+  const saveSession = useCallback((session: Session) => {
+    localStorage.setItem("token", session.token);
+    localStorage.setItem("user", JSON.stringify(session.user));
+    setUser(session.user);
+  }, []);
 
-        toast.success("Login successful");
-        router.push("/dashboard");
-      } else {
-        throw new Error(response.message);
-        toast.error(response.message || "Login failed");
-      }
-    } catch (error: any) {
-      console.error("Login error:", error);
-      toast.error(error.message || "Login failed");
-      throw error;
-    }
-  };
+  const login = useCallback(
+    async (username: string, password: string) => {
+      const session = await authApi.login(username, password);
+      saveSession(session);
+      router.push(homeFor(session.user.role));
+    },
+    [router, saveSession]
+  );
 
-  const register = async (
-    username: string,
-    email: string,
-    password: string,
-    fullName: string,
-    role: string = "user"
-  ) => {
-    try {
-      const response = await RegisterService(
-        username,
-        email,
-        password,
-        fullName,
-        role
+  const register = useCallback(
+    async (username: string, password: string, role: Role) => {
+      const session = await authApi.register(username, password, role);
+      saveSession(session);
+      router.push(
+        role === "counselor" ? "/counselor/verification" : homeFor(role)
       );
-      if (response.success) {
-        setUser(response.user);
-        localStorage.setItem("user", JSON.stringify(response.user));
-        localStorage.setItem("token", response.token);
+    },
+    [router, saveSession]
+  );
 
-        toast.success("Registration successful");
-        router.push("/dashboard");
-      } else {
-        throw new Error(response.message);
-      }
-    } catch (error: any) {
-      console.error("Registration error:", error);
-      toast.error(error.message || "Registration failed");
-      throw error;
-    }
-  };
+  const logout = useCallback(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setUser(null);
+    router.push("/");
+  }, [router]);
 
-  const logout = async () => {
-    try {
-      // Logout from backend if logged in
-      if (user) {
-        await LogoutService();
-        setUser(null);
-        localStorage.removeItem("user");
-        localStorage.removeItem("token");
-      }
-
-      toast.success("Logged out successfully");
-      router.push("/");
-    } catch (error: any) {
-      console.error("Logout error:", error);
-      toast.error(error.message || "Logout failed");
-    }
-  };
-
-  const value: AuthContextType = {
-    user,
-    isLoading,
-    login,
-    register,
-    logout,
-  };
+  const value = useMemo(
+    () => ({ user, isLoading, login, register, logout, saveSession }),
+    [user, isLoading, login, register, logout, saveSession]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }
-
-export default AuthContext;
