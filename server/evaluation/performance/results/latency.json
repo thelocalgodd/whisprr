@@ -1,0 +1,62 @@
+{
+  "environment": {
+    "date": "2026-12-27T13:26:14.268Z",
+    "cpu": "Apple M4 Pro",
+    "memoryGb": 24,
+    "platform": "darwin 27.0.0",
+    "node": "v24.16.0",
+    "note": "Client, server and database on one computer. No network delay."
+  },
+  "rounds": 3,
+  "concurrency": 1,
+  "endpoints": {
+    "GET /health": {
+      "samples": 105,
+      "medianMs": 0.3,
+      "p95Ms": 0.4,
+      "maxMs": 0.8
+    },
+    "GET conversations": {
+      "samples": 105,
+      "medianMs": 2.9,
+      "p95Ms": 4.6,
+      "maxMs": 7
+    },
+    "GET messages of one chat": {
+      "samples": 105,
+      "medianMs": 4,
+      "p95Ms": 5.3,
+      "maxMs": 6.2
+    },
+    "GET groups": {
+      "samples": 105,
+      "medianMs": 1.2,
+      "p95Ms": 1.9,
+      "maxMs": 2.6
+    },
+    "POST message": {
+      "samples": 105,
+      "medianMs": 2.7,
+      "p95Ms": 3.2,
+      "maxMs": 4.4
+    },
+    "POST message with a crisis phrase": {
+      "samples": 105,
+      "medianMs": 3.9,
+      "p95Ms": 5.5,
+      "maxMs": 9.4
+    },
+    "POST chatbot (fixed replies)": {
+      "samples": 105,
+      "medianMs": 0.7,
+      "p95Ms": 1.2,
+      "maxMs": 1.5
+    },
+    "POST sign-in": {
+      "samples": 30,
+      "medianMs": 57.7,
+      "p95Ms": 59.6,
+      "maxMs": 60.5
+    }
+  }
+}

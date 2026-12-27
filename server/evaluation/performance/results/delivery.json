@@ -1,0 +1,29 @@
+{
+  "environment": {
+    "date": "2026-12-27T13:26:29.415Z",
+    "cpu": "Apple M4 Pro",
+    "memoryGb": 24,
+    "platform": "darwin 27.0.0",
+    "node": "v24.16.0",
+    "note": "Client, server and database on one computer. No network delay."
+  },
+  "socket": {
+    "concurrentPairs": 4,
+    "sent": 100,
+    "lost": 0,
+    "samples": 100,
+    "medianMs": 4.9,
+    "p95Ms": 10.8,
+    "maxMs": 34.5
+  },
+  "polling": {
+    "concurrentPairs": 20,
+    "intervalMs": 4000,
+    "sent": 60,
+    "lost": 0,
+    "samples": 60,
+    "medianMs": 1889.2,
+    "p95Ms": 3881.6,
+    "maxMs": 4003.4
+  }
+}
