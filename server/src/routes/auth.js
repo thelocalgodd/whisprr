@@ -1,47 +1,29 @@
 const express = require("express");
-const router = express.Router();
-
 const {
+  registerValidation,
   register,
   login,
   refreshToken,
   logout,
   logoutAll,
-  forgotPassword,
-  resetPassword,
   changePassword,
   getProfile,
   updateProfile,
-  registerValidation,
-  loginValidation,
 } = require("../controllers/authController");
-
-const {
-  authenticate,
-  checkAccountLock,
-} = require("../middleware/auth");
-
+const { authenticate } = require("../middleware/auth");
 const { rateLimiters } = require("../middleware/security");
 
-router.post("/register", register);
+const router = express.Router();
 
-router.post("/login", login);
+router.post("/register", rateLimiters.auth, registerValidation, register);
+router.post("/login", rateLimiters.auth, login);
+router.post("/refresh-token", rateLimiters.auth, refreshToken);
 
-
-router.post("/refresh-token", refreshToken);
-
-router.post("/logout", authenticate, logout);
-
-router.post("/logout-all", authenticate, logoutAll);
-
-router.post("/forgot-password", forgotPassword);
-
-router.post("/reset-password", resetPassword);
-
-router.post("/change-password", changePassword);
-
+router.use(authenticate);
+router.post("/logout", logout);
+router.post("/logout-all", logoutAll);
+router.post("/change-password", rateLimiters.auth, changePassword);
 router.get("/profile", getProfile);
-
 router.put("/profile", updateProfile);
 
 module.exports = router;

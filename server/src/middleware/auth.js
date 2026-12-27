@@ -1,152 +1,120 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+const config = require("../config/env");
 
-const generateTokens = (userId) => {
-  const accessToken = jwt.sign(
-    { userId },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRE || '7d' }
-  );
-  
-  const refreshToken = jwt.sign(
-    { userId },
-    process.env.JWT_REFRESH_SECRET,
-    { expiresIn: process.env.JWT_REFRESH_EXPIRE || '30d' }
-  );
-  
-  return { accessToken, refreshToken };
-};
+const ALGORITHM = "HS256";
 
-const verifyToken = (token) => {
-  try {
-    return jwt.verify(token, process.env.JWT_SECRET);
-  } catch (error) {
-    return null;
-  }
-};
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(token).digest("hex");
 
-const verifyRefreshToken = (token) => {
-  try {
-    return jwt.verify(token, process.env.JWT_REFRESH_SECRET);
-  } catch (error) {
-    return null;
-  }
-};
+const generateTokens = (user) => {
+  const payload = {
+    userId: user._id.toString(),
+    version: user.security?.tokenVersion || 0,
+  };
 
-const authenticate = async (req, res, next) => {
-  try {
-    const token = req.header('Authorization')?.replace('Bearer ', '');
-    
-    if (!token) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-    
-    const decoded = verifyToken(token);
-    
-    if (!decoded) {
-      return res.status(401).json({ error: 'Invalid or expired token' });
-    }
-    
-    const user = await User.findById(decoded.userId).select('-password -security.twoFactorSecret');
-    
-    if (!user || !user.isActive) {
-      return res.status(401).json({ error: 'User not found or inactive' });
-    }
-    
-    if (user.isBanned) {
-      return res.status(403).json({ 
-        error: 'Account banned',
-        reason: user.banReason,
-        expiresAt: user.banExpiresAt
-      });
-    }
-    
-    req.user = user;
-    req.token = token;
-    next();
-  } catch (error) {
-    console.error('Authentication error:', error);
-    res.status(401).json({ error: 'Authentication failed' });
-  }
-};
-
-
-const authorize = (...roles) => {
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-    
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ error: 'Insufficient permissions' });
-    }
-    
-    next();
+  return {
+    accessToken: jwt.sign(payload, config.jwtSecret, {
+      algorithm: ALGORITHM,
+      expiresIn: config.jwtExpire,
+    }),
+    refreshToken: jwt.sign(payload, config.jwtRefreshSecret, {
+      algorithm: ALGORITHM,
+      expiresIn: config.jwtRefreshExpire,
+      jwtid: crypto.randomUUID(),
+    }),
   };
 };
 
-const verifyCounselor = async (req, res, next) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Authentication required' });
+const verifyWith = (secret) => (token) => {
+  try {
+    return jwt.verify(token, secret, { algorithms: [ALGORITHM] });
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) return null;
+    throw error;
   }
-  
-  if (req.user.role !== 'counselor' && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Counselor access required' });
-  }
-  
-  if (req.user.role === 'counselor' && !req.user.counselorInfo.isVerified) {
-    return res.status(403).json({ error: 'Counselor verification required' });
-  }
-  
-  next();
 };
 
-const optionalAuth = async (req, res, next) => {
+const verifyToken = verifyWith(config.jwtSecret);
+const verifyRefreshToken = verifyWith(config.jwtRefreshSecret);
+
+const isBanActive = (user) =>
+  user.isBanned && (!user.banExpiresAt || user.banExpiresAt > new Date());
+
+/** Returns the active account for a decoded token, or null. */
+const findTokenUser = async (decoded) => {
+  if (!decoded) return null;
+  const user = await User.findById(decoded.userId).select("-password");
+  if (!user || !user.isActive) return null;
+  if ((user.security?.tokenVersion || 0) !== decoded.version) return null;
+  return user;
+};
+
+const readBearerToken = (req) => {
+  const header = req.header("Authorization") || "";
+  return header.startsWith("Bearer ") ? header.slice(7) : null;
+};
+
+const authenticate = async (req, res, next) => {
+  const token = readBearerToken(req);
+  if (!token) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+
   try {
-    const token = req.header('Authorization')?.replace('Bearer ', '');
-    
-    if (!token) {
-      return next();
+    const user = await findTokenUser(verifyToken(token));
+    if (!user) {
+      return res.status(401).json({ error: "Invalid or expired token" });
     }
-    
-    const decoded = verifyToken(token);
-    
-    if (decoded) {
-      const user = await User.findById(decoded.userId).select('-password -security.twoFactorSecret');
-      if (user && user.isActive && !user.isBanned) {
-        req.user = user;
-        req.token = token;
-      }
+    if (isBanActive(user)) {
+      return res.status(403).json({
+        error: "Account banned",
+        reason: user.banReason,
+        expiresAt: user.banExpiresAt,
+      });
     }
-    
+    req.user = user;
     next();
   } catch (error) {
-    next();
+    next(error);
   }
 };
 
-const checkAccountLock = async (req, res, next) => {
-  if (!req.user) {
-    return next();
+/** Sets req.user for a valid token. A missing token is accepted. */
+const optionalAuth = (req, res, next) =>
+  readBearerToken(req) ? authenticate(req, res, next) : next();
+
+const authorize =
+  (...roles) =>
+  (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ error: "Insufficient permissions" });
+    }
+    next();
+  };
+
+/** Allows admins and approved counsellors. */
+const requireStaff = (req, res, next) => {
+  if (req.user.role === "admin") return next();
+  if (req.user.role !== "counselor") {
+    return res.status(403).json({ error: "Counselor access required" });
   }
-  
-  if (req.user.isAccountLocked) {
-    return res.status(423).json({ 
-      error: 'Account temporarily locked due to multiple failed login attempts',
-      lockUntil: req.user.security.lockUntil
-    });
+  if (!req.user.counselorInfo?.isVerified) {
+    return res.status(403).json({ error: "Counselor verification required" });
   }
-  
   next();
 };
 
 module.exports = {
+  hashToken,
   generateTokens,
   verifyToken,
   verifyRefreshToken,
+  findTokenUser,
+  isBanActive,
   authenticate,
-  authorize,
-  verifyCounselor,
   optionalAuth,
-  checkAccountLock
+  authorize,
+  requireStaff,
 };

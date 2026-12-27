@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
-const crypto = require("crypto");
 
 const userSchema = new mongoose.Schema(
   {
@@ -11,31 +10,14 @@ const userSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
-    email: {
-      type: String,
-      sparse: true,
-      lowercase: true,
-      trim: true,
-    },
     password: {
       type: String,
       required: true,
       minlength: 6,
     },
-    firebaseUid: {
-      type: String,
-      sparse: true,
-      unique: true,
-    },
     isAnonymous: {
       type: Boolean,
-      default: false,
-    },
-    authMethod: {
-      type: String,
-      enum: ["password", "firebase"],
-      required: true,
-      default: "password",
+      default: true,
     },
     role: {
       type: String,
@@ -121,28 +103,19 @@ const userSchema = new mongoose.Schema(
       },
     },
     security: {
-      twoFactorEnabled: {
-        type: Boolean,
-        default: false,
+      // Increased to make all earlier access tokens invalid.
+      tokenVersion: {
+        type: Number,
+        default: 0,
       },
-      twoFactorSecret: String,
       loginAttempts: {
         type: Number,
         default: 0,
       },
       lockUntil: Date,
-      passwordResetToken: String,
-      passwordResetExpires: Date,
-      emailVerificationToken: String,
-      emailVerified: {
-        type: Boolean,
-        default: false,
-      },
       sessions: [
         {
-          token: String,
-          deviceInfo: String,
-          ipAddress: String,
+          tokenHash: String,
           createdAt: {
             type: Date,
             default: Date.now,
@@ -285,45 +258,22 @@ userSchema.virtual("isAccountLocked").get(function () {
   return !!(this.security.lockUntil && this.security.lockUntil > Date.now());
 });
 
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
-
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error) {
-    next(error);
-  }
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
+  this.password = await bcrypt.hash(this.password, 10);
 });
+
+userSchema.methods.toJSON = function () {
+  const obj = this.toObject();
+  delete obj.password;
+  delete obj.security;
+  delete obj.__v;
+  return obj;
+};
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
   if (!this.password) return false;
   return await bcrypt.compare(candidatePassword, this.password);
-};
-
-userSchema.methods.generateUsername = function () {
-  const randomStr = crypto.randomBytes(3).toString("hex").toUpperCase();
-  return `User_${randomStr}`;
-};
-
-userSchema.methods.createPasswordResetToken = function () {
-  const resetToken = crypto.randomBytes(32).toString("hex");
-  this.security.passwordResetToken = crypto
-    .createHash("sha256")
-    .update(resetToken)
-    .digest("hex");
-  this.security.passwordResetExpires = Date.now() + 30 * 60 * 1000;
-  return resetToken;
-};
-
-userSchema.methods.createEmailVerificationToken = function () {
-  const verifyToken = crypto.randomBytes(32).toString("hex");
-  this.security.emailVerificationToken = crypto
-    .createHash("sha256")
-    .update(verifyToken)
-    .digest("hex");
-  return verifyToken;
 };
 
 userSchema.methods.incrementLoginAttempts = function () {

@@ -132,17 +132,6 @@ const sessionSchema = new mongoose.Schema(
         default: true,
       },
     },
-    metadata: {
-      platform: String,
-      appVersion: String,
-      deviceInfo: String,
-      ipAddress: String,
-      location: {
-        country: String,
-        region: String,
-        city: String,
-      },
-    },
     billing: {
       isPaid: {
         type: Boolean,
@@ -172,7 +161,7 @@ sessionSchema.index({ startTime: -1 });
 sessionSchema.index({ "crisis.flagged": 1 });
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-sessionSchema.pre("save", function (next) {
+sessionSchema.pre("save", async function () {
   if (!this.expiresAt && this.privacy.dataRetentionDays) {
     this.expiresAt = new Date(
       Date.now() + this.privacy.dataRetentionDays * 24 * 60 * 60 * 1000
@@ -182,8 +171,6 @@ sessionSchema.pre("save", function (next) {
   if (this.endTime && this.startTime) {
     this.duration = Math.floor((this.endTime - this.startTime) / 1000);
   }
-
-  next();
 });
 
 sessionSchema.methods.endSession = function () {
