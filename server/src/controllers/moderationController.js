@@ -52,6 +52,9 @@ const moderateMessage = asyncHandler(async (req, res) => {
 
   const message = await Message.findById(req.params.messageId);
   if (!message) throw new AppError(404, "Message not found");
+  if (req.user.role !== "admin" && message.sender.equals(req.user._id)) {
+    throw new AppError(403, "You cannot moderate your own message");
+  }
 
   message.moderation.action = action;
   message.moderation.moderatedBy = req.user._id;
@@ -62,6 +65,11 @@ const moderateMessage = asyncHandler(async (req, res) => {
     message.isDeleted = true;
     message.deletedBy = req.user._id;
     message.deletedAt = new Date();
+  }
+  if (action !== "escalate") {
+    message.reports.forEach((report) => {
+      if (report.status === "pending") report.status = "reviewed";
+    });
   }
   await message.save();
 
@@ -108,6 +116,8 @@ const flaggedFilter = ({ type, severity, status = "pending" }) => {
 const getFlaggedContent = asyncHandler(async (req, res) => {
   const pagination = readPagination(req.query);
   const filter = flaggedFilter(req.query);
+  // Counsellors must not see reports about their own messages.
+  if (req.user.role !== "admin") filter.sender = { $ne: req.user._id };
 
   const [messages, total] = await Promise.all([
     Message.find(filter)
@@ -121,7 +131,13 @@ const getFlaggedContent = asyncHandler(async (req, res) => {
     Message.countDocuments(filter),
   ]);
 
-  res.json({ messages, pagination: paginationResult(pagination, total) });
+  res.json({
+    messages: messages.map((message) => ({
+      ...message.toJSON(),
+      reports: message.reports,
+    })),
+    pagination: paginationResult(pagination, total),
+  });
 });
 
 const addReport =  (target, reporter, { reason, description }, label) => {

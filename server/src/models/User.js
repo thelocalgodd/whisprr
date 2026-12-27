@@ -267,6 +267,8 @@ userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
   delete obj.security;
+  // A user must not learn who reported them. The admin route adds the list.
+  delete obj.reports;
   delete obj.__v;
   return obj;
 };

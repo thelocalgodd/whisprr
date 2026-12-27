@@ -263,7 +263,7 @@ const getUserDetails = asyncHandler(async (req, res) => {
     .sort({ 'statistics.lastActivity': -1 });
 
   res.json({
-    user,
+    user: { ...user.toJSON(), reports: user.reports },
     activity: {
       recentSessions: userSessions,
       recentMessages: userMessages,

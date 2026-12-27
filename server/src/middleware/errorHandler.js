@@ -24,7 +24,11 @@ const errorHandler = (error, req, res, next) => {
   if (status === 500) {
     console.error(`${req.requestId} unhandled error:`, error.stack);
   }
-  res.status(status).json({ error: message, requestId: req.requestId });
+  res.status(status).json({
+    error: message,
+    requestId: req.requestId,
+    crisis: error.crisis,
+  });
 };
 
 module.exports = { notFound, errorHandler };

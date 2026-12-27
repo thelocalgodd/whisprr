@@ -212,6 +212,8 @@ messageSchema.methods.toJSON = function() {
     delete obj.content.encryptedText;
   }
   if (obj.metadata) delete obj.metadata.editHistory;
+  // People in the chat must not learn about a report. Staff routes add it.
+  delete obj.reports;
   delete obj.__v;
   return obj;
 };

@@ -143,9 +143,23 @@ const createMessage = async ({ io, sender, recipient, group, text, replyTo }) =>
   }
   const cleanText = readText(text);
 
-  const target = recipient
-    ? await loadRecipient(sender, recipient)
-    : await loadGroupForPosting(group, sender);
+  const detection = detectCrisis(cleanText);
+  const source = group ? "group message" : "private message";
+  const target = await (recipient
+    ? loadRecipient(sender, recipient)
+    : loadGroupForPosting(group, sender)
+  ).catch(async (error) => {
+    // A refused message, for example after a block, must still show helplines.
+    if (detection.detected) {
+      error.crisis = await respondToCrisis({
+        io,
+        user: sender,
+        source: `refused ${source}`,
+        severity: detection.severity,
+      });
+    }
+    throw error;
+  });
   const conversationId = recipient
     ? conversationIdFor(sender._id, target._id)
     : String(target._id);
@@ -157,7 +171,6 @@ const createMessage = async ({ io, sender, recipient, group, text, replyTo }) =>
     }
   }
 
-  const detection = detectCrisis(cleanText);
   const message = new Message({
     sender: sender._id,
     recipient: recipient ? target._id : undefined,
@@ -193,7 +206,7 @@ const createMessage = async ({ io, sender, recipient, group, text, replyTo }) =>
     ? await respondToCrisis({
         io,
         user: sender,
-        source: group ? "group message" : "private message",
+        source,
         severity: detection.severity,
         messageId: message._id,
       })
