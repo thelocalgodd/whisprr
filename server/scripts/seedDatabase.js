@@ -315,6 +315,9 @@ const seedGroups = async (users) => {
   ];
 
   for (const topic of groupTopics) {
+    // One group is always open, so that a new account can try the feature.
+    const isOpen = topic.name === "General Support Group";
+    const type = isOpen ? "public" : pickRandom(groupTypes);
     const creator = pickRandom(counselors);
     const memberCount = 5 + Math.floor(Math.random() * 15);
     const selectedMembers = regularUsers.slice(0, memberCount);
@@ -323,7 +326,7 @@ const seedGroups = async (users) => {
       name: topic.name,
       description: topic.description,
       category: topic.category,
-      type: pickRandom(groupTypes),
+      type,
       creator: creator._id,
       moderators: [creator._id],
       members: [
@@ -342,8 +345,8 @@ const seedGroups = async (users) => {
       ],
       settings: {
         maxMembers: Math.random() > 0.3 ? 100 : 50,
-        isPublic: Math.random() > 0.3,
-        requiresApproval: Math.random() > 0.6,
+        isPublic: type !== "private",
+        requiresApproval: false,
         allowedUserTypes: {
           users: true,
           counselors: true,
@@ -352,7 +355,7 @@ const seedGroups = async (users) => {
           enabled: Math.random() > 0.8,
           afterDays: 30,
         },
-        postingPermissions: pickRandom(postingPermissions),
+        postingPermissions: isOpen ? "all" : pickRandom(postingPermissions),
       },
       rules: [
         { rule: "Be respectful and supportive", order: 1 },
@@ -728,6 +731,8 @@ const seedResources = async (users) => {
   ];
 
   for (const data of resourceData) {
+    // One resource is always visible, so that the list is never empty.
+    const isOpen = data === resourceData[0];
     const author = pickRandom([...counselors, ...admins]);
 
     const resource = new Resource({
@@ -736,14 +741,7 @@ const seedResources = async (users) => {
       type: data.type,
       category: data.category,
       content: {
-        text:
-          data.type === "article"
-            ? "Lorem ipsum dolor sit amet, consectetur adipiscing elit. This is comprehensive educational content about mental health topics."
-            : undefined,
-        fileUrl:
-          data.type !== "article"
-            ? `/resources/${data.type}/${data.title.toLowerCase().replace(/\s+/g, "-")}.${data.type === "video" ? "mp4" : data.type === "audio" ? "mp3" : "pdf"}`
-            : undefined,
+        text: "Sample text. This is synthetic data, not mental health advice.",
         duration:
           data.type === "video" || data.type === "audio"
             ? Math.floor(5 + Math.random() * 55)
@@ -755,17 +753,14 @@ const seedResources = async (users) => {
       },
       author: {
         name: `${author.username}`,
-        credentials:
-          author.role === "counselor"
-            ? "Licensed Professional Counselor"
-            : "Content Creator",
-        bio: `Experienced ${author.role} specializing in mental health support`,
+        credentials: "None (synthetic data)",
+        bio: "Synthetic author",
       },
       uploadedBy: author._id,
       approvedBy:
         author.role === "admin" ? author._id : pickRandom(admins)?._id,
-      status: pickRandom(resourceStatuses),
-      visibility: pickRandom(visibilityTypes),
+      status: isOpen ? "approved" : pickRandom(resourceStatuses),
+      visibility: isOpen ? "public" : pickRandom(visibilityTypes),
       tags: data.tags,
       targetAudience: data.targetAudience,
       language: "en",
