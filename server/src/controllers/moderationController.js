@@ -1,617 +1,276 @@
-const Message = require('../models/Message');
-const User = require('../models/User');
-const Group = require('../models/Group');
-const { body, validationResult } = require('express-validator');
+const Message = require("../models/Message");
+const User = require("../models/User");
+const Group = require("../models/Group");
+const Notification = require("../models/Notification");
+const crisisResources = require("../config/crisisResources");
+const AppError = require("../utils/AppError");
+const validate = require("../middleware/validate");
+const { body } = require("express-validator");
+const { respondToCrisis, screenText } = require("../services/crisisService");
+const messageService = require("../services/messageService");
+const {
+  asyncHandler,
+  readPagination,
+  paginationResult,
+} = require("../utils/http");
 
-const crisisKeywords = [
-  'suicide', 'kill myself', 'end it all', 'want to die', 'harm myself', 
-  'self-harm', 'cut myself', 'overdose', 'jump off', 'hang myself',
-  'not worth living', 'better off dead', 'suicide plan', 'killing myself',
-  'end my life', 'hurt myself', 'self injury', 'suicidal thoughts'
-];
+const MODERATION_ACTIONS = ["approve", "delete", "hide", "warn", "escalate"];
 
-const inappropriateContent = [
-  'sexual harassment', 'hate speech', 'discriminatory', 'threatening',
-  'bullying', 'doxxing', 'spam', 'scam', 'illegal activities'
-];
-
-const detectCrisisContent = (text) => {
-  const lowerText = text.toLowerCase();
-  const detectedKeywords = [];
-  let severity = 'low';
-  
-  crisisKeywords.forEach(keyword => {
-    if (lowerText.includes(keyword)) {
-      detectedKeywords.push(keyword);
-    }
+const sendModerationWarning = (userId, reason) =>
+  Notification.createNotification({
+    recipient: userId,
+    type: "moderation_warning",
+    title: "Moderation warning",
+    message: `A moderator reviewed your message. Reason: ${reason || "community guidelines"}`.slice(0, 500),
+    category: "security",
+    priority: "high",
   });
-  
-  if (detectedKeywords.length >= 3) {
-    severity = 'critical';
-  } else if (detectedKeywords.length >= 2) {
-    severity = 'high';
-  } else if (detectedKeywords.length >= 1) {
-    severity = 'medium';
+
+/** The notification has the message ID only. It does not copy the text. */
+const escalateToAdmins = async (message) => {
+  const admins = await User.find({ role: "admin", isActive: true }).select("_id");
+  await Promise.all(
+    admins.map((admin) =>
+      Notification.createNotification({
+        recipient: admin._id,
+        type: "report_update",
+        title: "Message escalated",
+        message: "A moderator escalated a message for admin review.",
+        data: { messageId: message._id },
+        category: "security",
+        priority: "high",
+      })
+    )
+  );
+};
+
+const moderateMessage = asyncHandler(async (req, res) => {
+  const { action, reason, notifyUser = true } = req.body;
+  if (!MODERATION_ACTIONS.includes(action)) {
+    throw new AppError(400, "Invalid moderation action");
   }
-  
-  return {
-    detected: detectedKeywords.length > 0,
-    keywords: detectedKeywords,
-    severity
-  };
-};
 
-const detectInappropriateContent = (text) => {
-  const lowerText = text.toLowerCase();
-  const detectedIssues = [];
-  
-  inappropriateContent.forEach(issue => {
-    if (lowerText.includes(issue)) {
-      detectedIssues.push(issue);
-    }
+  const message = await Message.findById(req.params.messageId);
+  if (!message) throw new AppError(404, "Message not found");
+
+  message.moderation.action = action;
+  message.moderation.moderatedBy = req.user._id;
+  message.moderation.moderatedAt = new Date();
+  if (reason) message.moderation.flagReason = reason;
+  if (action === "hide") message.moderation.flagged = true;
+  if (action === "delete") {
+    message.isDeleted = true;
+    message.deletedBy = req.user._id;
+    message.deletedAt = new Date();
+  }
+  await message.save();
+
+  if (action === "warn" && notifyUser) {
+    await sendModerationWarning(message.sender, reason);
+  }
+  if (action === "escalate") await escalateToAdmins(message);
+
+  res.json({
+    message: "Message moderated successfully",
+    action,
+    moderatedMessage: {
+      id: message._id,
+      action: message.moderation.action,
+      moderatedBy: message.moderation.moderatedBy,
+      moderatedAt: message.moderation.moderatedAt,
+    },
   });
-  
-  const profanityRegex = /\b(fuck|shit|damn|bitch|asshole|cunt|whore|slut)\b/gi;
-  const profanityMatches = text.match(profanityRegex) || [];
-  
-  return {
-    detected: detectedIssues.length > 0 || profanityMatches.length > 0,
-    issues: detectedIssues,
-    profanity: profanityMatches
-  };
-};
+});
 
-const moderateMessage = async (req, res) => {
-  try {
-    const { messageId } = req.params;
-    const { action, reason, notifyUser = true } = req.body;
+const flaggedFilter = ({ type, severity, status = "pending" }) => {
+  const crisis = { "crisis.detected": true };
+  if (severity && severity !== "all") crisis["crisis.severity"] = severity;
 
-    const message = await Message.findById(messageId)
-      .populate('sender', 'username email profile');
+  const flagged = { "moderation.flagged": true };
+  const reported = { "reports.0": { $exists: true } };
+  if (status === "pending") {
+    flagged["moderation.action"] = "none";
+    reported["reports.status"] = "pending";
+  }
 
-    if (!message) {
-      return res.status(404).json({ error: 'Message not found' });
-    }
-
-    const validActions = ['approve', 'delete', 'hide', 'warn', 'escalate'];
-    if (!validActions.includes(action)) {
-      return res.status(400).json({ error: 'Invalid moderation action' });
-    }
-
-    message.moderation.action = action;
-    message.moderation.moderatedBy = req.user._id;
-    message.moderation.moderatedAt = new Date();
-    
-    if (reason) {
-      message.moderation.flagReason = reason;
-    }
-
-    switch (action) {
-      case 'delete':
-        message.isDeleted = true;
-        message.deletedBy = req.user._id;
-        message.deletedAt = new Date();
-        break;
-        
-      case 'hide':
-        message.moderation.flagged = true;
-        break;
-        
-      case 'warn':
-        if (notifyUser) {
-          await sendModerationWarning(message.sender._id, reason, 'message');
-        }
-        break;
-        
-      case 'escalate':
-        await escalateToAdmin(message, reason);
-        break;
-    }
-
-    await message.save();
-
-    if (action === 'warn' || action === 'delete') {
-      await User.findByIdAndUpdate(message.sender._id, {
-        $push: {
-          'moderation.warnings': {
-            type: 'message',
-            reason: reason,
-            messageId: messageId,
-            timestamp: new Date(),
-            moderatedBy: req.user._id
-          }
-        }
-      });
-    }
-
-    res.json({
-      message: 'Message moderated successfully',
-      action,
-      moderatedMessage: {
-        id: message._id,
-        action: message.moderation.action,
-        moderatedBy: message.moderation.moderatedBy,
-        moderatedAt: message.moderation.moderatedAt
-      }
-    });
-  } catch (error) {
-    console.error('Moderate message error:', error);
-    res.status(500).json({ error: 'Failed to moderate message' });
+  switch (type) {
+    case "crisis":
+      return crisis;
+    case "flagged":
+      return flagged;
+    case "reported":
+      return reported;
+    default:
+      return { $or: [crisis, flagged, reported] };
   }
 };
 
-const getFlaggedContent = async (req, res) => {
-  try {
-    const { 
-      page = 1, 
-      limit = 20, 
-      type = 'all', 
-      severity,
-      status = 'pending'
-    } = req.query;
-    const skip = (page - 1) * limit;
+const getFlaggedContent = asyncHandler(async (req, res) => {
+  const pagination = readPagination(req.query);
+  const filter = flaggedFilter(req.query);
 
-    let filter = {};
-
-    if (type === 'crisis') {
-      filter['crisis.detected'] = true;
-      if (severity && severity !== 'all') {
-        filter['crisis.severity'] = severity;
-      }
-    } else if (type === 'flagged') {
-      filter['moderation.flagged'] = true;
-      if (status === 'pending') {
-        filter['moderation.action'] = 'none';
-      }
-    } else if (type === 'reported') {
-      filter['reports.0'] = { $exists: true };
-      if (status === 'pending') {
-        filter['reports.status'] = 'pending';
-      }
-    }
-
-    const messages = await Message.find(filter)
-      .populate('sender', 'username profile role counselorInfo.isVerified')
-      .populate('recipient', 'username profile role')
-      .populate('group', 'name type')
-      .populate('moderation.moderatedBy', 'username profile')
-      .populate('reports.reportedBy', 'username profile')
+  const [messages, total] = await Promise.all([
+    Message.find(filter)
+      .populate("sender", "username role counselorInfo.isVerified")
+      .populate("recipient", "username role")
+      .populate("group", "name type")
+      .populate("moderation.moderatedBy", "username")
       .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(parseInt(limit));
+      .skip(pagination.skip)
+      .limit(pagination.limit),
+    Message.countDocuments(filter),
+  ]);
 
-    const total = await Message.countDocuments(filter);
+  res.json({ messages, pagination: paginationResult(pagination, total) });
+});
 
-    const processedMessages = messages.map(msg => ({
-      ...msg.toObject(),
-      decryptedContent: msg.decrypt()
-    }));
+const addReport =  (target, reporter, { reason, description }, label) => {
+  if (target.some((r) => String(r.reportedBy) === String(reporter._id))) {
+    throw new AppError(400, `You have already reported this ${label}`);
+  }
+  target.push({ reportedBy: reporter._id, reason, description });
+};
 
-    res.json({
-      messages: processedMessages,
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total,
-        pages: Math.ceil(total / limit)
-      }
+const reportUser = async (reporter, userId, report) => {
+  const user = await User.findById(userId);
+  if (!user) throw new AppError(404, "User not found");
+  if (String(user._id) === String(reporter._id)) {
+    throw new AppError(400, "Cannot report yourself");
+  }
+  addReport(user.reports, reporter, report, "user");
+  await user.save();
+};
+
+const reportGroup = async (reporter, groupId, report) => {
+  const group = await Group.findById(groupId);
+  if (!group || !group.isActive) throw new AppError(404, "Group not found");
+  addReport(group.moderation.reports, reporter, report, "group");
+  await group.save();
+};
+
+const reportContent = asyncHandler(async (req, res) => {
+  const { contentId, contentType, reason, description } = req.body;
+  const report = { reason, description };
+
+  if (contentType === "message") {
+    await messageService.reportMessage({
+      user: req.user,
+      messageId: contentId,
+      ...report,
     });
-  } catch (error) {
-    console.error('Get flagged content error:', error);
-    res.status(500).json({ error: 'Failed to get flagged content' });
+  } else if (contentType === "user") {
+    await reportUser(req.user, contentId, report);
+  } else {
+    await reportGroup(req.user, contentId, report);
   }
+
+  const crisis = await screenText({
+    text: description,
+    io: req.app.get("io"),
+    user: req.user,
+    source: "report",
+  });
+  res.json({
+    message: "Content reported successfully",
+    reportId: contentId,
+    crisis,
+  });
+});
+
+const blockUser = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+  if (userId === String(req.user._id)) {
+    throw new AppError(400, "Cannot block yourself");
+  }
+  const target = await User.findById(userId);
+  if (!target) throw new AppError(404, "User not found");
+  if (req.user.privacy.blockList.some((id) => String(id) === userId)) {
+    throw new AppError(400, "User is already blocked");
+  }
+  await User.updateOne(
+    { _id: req.user._id },
+    { $addToSet: { "privacy.blockList": target._id } }
+  );
+  res.json({
+    message: "User blocked successfully",
+    blockedUser: { id: target._id, username: target.username },
+  });
+});
+
+const unblockUser = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+  if (!req.user.privacy.blockList.some((id) => String(id) === userId)) {
+    throw new AppError(400, "User is not blocked");
+  }
+  await User.updateOne(
+    { _id: req.user._id },
+    { $pull: { "privacy.blockList": userId } }
+  );
+  res.json({ message: "User unblocked successfully", unblockedUserId: userId });
+});
+
+const getBlockedUsers = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id).populate(
+    "privacy.blockList",
+    "username profile.displayName profile.avatar"
+  );
+  res.json({ blockedUsers: user.privacy.blockList });
+});
+
+const describeAlert = (alertedAdmins) => {
+  const { emergency, mentalHealth } = crisisResources.immediate;
+  const result =
+    alertedAdmins > 0
+      ? `An alert was saved for ${alertedAdmins} administrator(s).`
+      : "No administrator received an alert.";
+  return `${result} Nobody watches alerts all the time. For help now, call ${mentalHealth} or ${emergency}.`;
 };
 
-const autoModerateContent = async (messageText, messageId) => {
-  try {
-    const crisisAnalysis = detectCrisisContent(messageText);
-    const inappropriateAnalysis = detectInappropriateContent(messageText);
+const panicButton = asyncHandler(async (req, res) => {
+  const crisis = await respondToCrisis({
+    io: req.app.get("io"),
+    user: req.user,
+    source: "panic button",
+    severity: "critical",
+  });
+  res.json({ message: describeAlert(crisis.alertedAdmins), ...crisis });
+});
 
-    const updates = {};
-
-    if (crisisAnalysis.detected) {
-      updates['crisis.detected'] = true;
-      updates['crisis.keywords'] = crisisAnalysis.keywords;
-      updates['crisis.severity'] = crisisAnalysis.severity;
-      
-      if (crisisAnalysis.severity === 'critical') {
-        await triggerEmergencyResponse(messageId);
-      }
-    }
-
-    if (inappropriateAnalysis.detected) {
-      updates['moderation.flagged'] = true;
-      updates['moderation.flagReason'] = 'Automated detection: ' + 
-        [...inappropriateAnalysis.issues, ...inappropriateAnalysis.profanity].join(', ');
-      
-      if (inappropriateAnalysis.profanity.length > 3) {
-        updates['moderation.action'] = 'hidden';
-      }
-    }
-
-    if (Object.keys(updates).length > 0) {
-      await Message.findByIdAndUpdate(messageId, updates);
-      return true;
-    }
-
-    return false;
-  } catch (error) {
-    console.error('Auto moderate content error:', error);
-    return false;
-  }
-};
-
-const triggerEmergencyResponse = async (messageId) => {
-  try {
-    const message = await Message.findById(messageId)
-      .populate('sender', 'username email profile')
-      .populate('recipient', 'username email profile')
-      .populate('group', 'name type');
-
-    const emergencyAlert = {
-      id: require('crypto').randomBytes(16).toString('hex'),
-      type: 'crisis_detected',
-      severity: 'critical',
-      messageId: messageId,
-      userId: message.sender._id,
-      username: message.sender.username,
-      content: message.decrypt(),
-      timestamp: new Date(),
-      automated: true
-    };
-
-    console.log('EMERGENCY ALERT:', emergencyAlert);
-
-    await Message.findByIdAndUpdate(messageId, {
-      'crisis.actionTaken': 'Emergency response triggered',
-      'crisis.reviewedBy': null,
-      'crisis.interventionRequired': true
-    });
-
-    return emergencyAlert;
-  } catch (error) {
-    console.error('Trigger emergency response error:', error);
-  }
-};
-
-const sendModerationWarning = async (userId, reason, type) => {
-  try {
-    const user = await User.findById(userId);
-    if (!user) return;
-
-    const warningMessage = {
-      type: 'moderation_warning',
-      reason: reason,
-      contentType: type,
-      timestamp: new Date(),
-      message: `Your ${type} has been flagged for: ${reason}. Please review our community guidelines.`
-    };
-
-    console.log(`Moderation warning sent to ${user.username}:`, warningMessage);
-    
-    return warningMessage;
-  } catch (error) {
-    console.error('Send moderation warning error:', error);
-  }
-};
-
-const escalateToAdmin = async (message, reason) => {
-  try {
-    const escalation = {
-      messageId: message._id,
-      senderId: message.sender,
-      reason: reason,
-      severity: message.crisis.severity || 'medium',
-      timestamp: new Date(),
-      content: message.decrypt()
-    };
-
-    console.log('Escalated to admin:', escalation);
-    
-    return escalation;
-  } catch (error) {
-    console.error('Escalate to admin error:', error);
-  }
-};
-
-const reportContent = async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-
-    const { contentId, contentType, reason, description } = req.body;
-    const reporterId = req.user._id;
-
-    if (contentType === 'message') {
-      const message = await Message.findById(contentId);
-      
-      if (!message) {
-        return res.status(404).json({ error: 'Message not found' });
-      }
-
-      if (message.sender.toString() === reporterId.toString()) {
-        return res.status(400).json({ error: 'Cannot report your own content' });
-      }
-
-      const existingReport = message.reports.find(
-        r => r.reportedBy.toString() === reporterId.toString()
-      );
-
-      if (existingReport) {
-        return res.status(400).json({ error: 'You have already reported this message' });
-      }
-
-      message.reports.push({
-        reportedBy: reporterId,
-        reason,
-        description,
-        timestamp: new Date(),
-        status: 'pending'
-      });
-
-      await message.save();
-
-    } else if (contentType === 'user') {
-      const user = await User.findById(contentId);
-      
-      if (!user) {
-        return res.status(404).json({ error: 'User not found' });
-      }
-
-      if (user._id.toString() === reporterId.toString()) {
-        return res.status(400).json({ error: 'Cannot report yourself' });
-      }
-
-      const existingReport = user.reports.find(
-        r => r.reportedBy.toString() === reporterId.toString()
-      );
-
-      if (existingReport) {
-        return res.status(400).json({ error: 'You have already reported this user' });
-      }
-
-      user.reports.push({
-        reportedBy: reporterId,
-        reason,
-        description,
-        createdAt: new Date(),
-        status: 'pending'
-      });
-
-      await user.save();
-    }
-
-    res.json({
-      message: 'Content reported successfully',
-      reportId: contentId
-    });
-  } catch (error) {
-    console.error('Report content error:', error);
-    res.status(500).json({ error: 'Failed to report content' });
-  }
-};
-
-const blockUser = async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const currentUserId = req.user._id;
-
-    if (userId === currentUserId.toString()) {
-      return res.status(400).json({ error: 'Cannot block yourself' });
-    }
-
-    const targetUser = await User.findById(userId);
-    if (!targetUser) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    const currentUser = await User.findById(currentUserId);
-
-    if (currentUser.privacy.blockList.includes(userId)) {
-      return res.status(400).json({ error: 'User is already blocked' });
-    }
-
-    currentUser.privacy.blockList.push(userId);
-    await currentUser.save();
-
-    res.json({
-      message: 'User blocked successfully',
-      blockedUser: {
-        id: targetUser._id,
-        username: targetUser.username
-      }
-    });
-  } catch (error) {
-    console.error('Block user error:', error);
-    res.status(500).json({ error: 'Failed to block user' });
-  }
-};
-
-const unblockUser = async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const currentUserId = req.user._id;
-
-    const currentUser = await User.findById(currentUserId);
-
-    const blockIndex = currentUser.privacy.blockList.indexOf(userId);
-    if (blockIndex === -1) {
-      return res.status(400).json({ error: 'User is not blocked' });
-    }
-
-    currentUser.privacy.blockList.splice(blockIndex, 1);
-    await currentUser.save();
-
-    res.json({
-      message: 'User unblocked successfully',
-      unblockedUserId: userId
-    });
-  } catch (error) {
-    console.error('Unblock user error:', error);
-    res.status(500).json({ error: 'Failed to unblock user' });
-  }
-};
-
-const getBlockedUsers = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id)
-      .populate('privacy.blockList', 'username profile.displayName profile.avatar');
-
-    res.json({
-      blockedUsers: user.privacy.blockList
-    });
-  } catch (error) {
-    console.error('Get blocked users error:', error);
-    res.status(500).json({ error: 'Failed to get blocked users' });
-  }
-};
-
-const panicButton = async (req, res) => {
-  try {
-    const { location, severity = 'critical' } = req.body;
-    const userId = req.user._id;
-
-    const emergencyAlert = {
-      id: require('crypto').randomBytes(16).toString('hex'),
-      type: 'panic_button',
-      severity: severity,
-      userId: userId,
-      location: location,
-      timestamp: new Date(),
-      status: 'active'
-    };
-
-    const user = await User.findById(userId);
-    
-    console.log('PANIC BUTTON ACTIVATED:', {
-      alertId: emergencyAlert.id,
-      user: user.username,
-      location: location,
-      timestamp: emergencyAlert.timestamp
-    });
-
-    const crisisResources = {
-      hotlines: [
-        {
-          name: 'National Suicide Prevention Lifeline',
-          number: '988',
-          available: '24/7'
-        },
-        {
-          name: 'Crisis Text Line',
-          number: 'Text HOME to 741741',
-          available: '24/7'
-        },
-        {
-          name: 'International Association for Suicide Prevention',
-          website: 'https://www.iasp.info/resources/Crisis_Centres/',
-          available: 'Various'
-        }
-      ],
-      emergencyServices: '911',
-      onlineCounseling: [
-        {
-          name: 'Whisprr Crisis Support',
-          available: 'Connect with verified counselors'
-        }
-      ]
-    };
-
-    res.json({
-      message: 'Emergency alert sent successfully',
-      alertId: emergencyAlert.id,
-      resources: crisisResources,
-      timestamp: emergencyAlert.timestamp
-    });
-  } catch (error) {
-    console.error('Panic button error:', error);
-    res.status(500).json({ error: 'Failed to process emergency alert' });
-  }
-};
-
-const getCrisisResources = async (req, res) => {
-  try {
-    const resources = {
-      immediate: {
-        emergency: '911',
-        suicidePrevention: '988',
-        crisisText: 'Text HOME to 741741'
-      },
-      hotlines: [
-        {
-          name: 'National Suicide Prevention Lifeline',
-          number: '988',
-          description: '24/7 crisis support',
-          languages: ['English', 'Spanish']
-        },
-        {
-          name: 'Crisis Text Line',
-          contact: 'Text HOME to 741741',
-          description: '24/7 text-based crisis support'
-        },
-        {
-          name: 'SAMHSA National Helpline',
-          number: '1-800-662-4357',
-          description: '24/7 treatment referral service'
-        }
-      ],
-      online: [
-        {
-          name: 'Whisprr Crisis Support',
-          description: 'Connect with verified counselors in our platform',
-          available: true
-        }
-      ],
-      selfCare: [
-        {
-          title: 'Breathing Exercises',
-          description: '4-7-8 breathing technique for immediate calm'
-        },
-        {
-          title: 'Grounding Techniques',
-          description: '5-4-3-2-1 sensory grounding method'
-        }
-      ]
-    };
-
-    res.json({ resources });
-  } catch (error) {
-    console.error('Get crisis resources error:', error);
-    res.status(500).json({ error: 'Failed to get crisis resources' });
-  }
+const getCrisisResources = (req, res) => {
+  res.json({ resources: crisisResources });
 };
 
 const reportValidation = [
-  body('contentId')
-    .isMongoId()
-    .withMessage('Invalid content ID'),
-  body('contentType')
-    .isIn(['message', 'user', 'group'])
-    .withMessage('Invalid content type'),
-  body('reason')
+  body("contentId").isMongoId().withMessage("Invalid content ID"),
+  body("contentType")
+    .isIn(["message", "user", "group"])
+    .withMessage("Invalid content type"),
+  body("reason")
     .isIn([
-      'harassment', 'hate_speech', 'inappropriate_content', 
-      'spam', 'self_harm', 'threatening_behavior', 'other'
+      "harassment",
+      "hate_speech",
+      "inappropriate_content",
+      "spam",
+      "self_harm",
+      "threatening_behavior",
+      "other",
     ])
-    .withMessage('Invalid report reason'),
-  body('description')
+    .withMessage("Invalid report reason"),
+  body("description")
     .isLength({ min: 10, max: 500 })
-    .withMessage('Description must be 10-500 characters')
+    .withMessage("Description must be 10-500 characters"),
+  validate,
 ];
 
 module.exports = {
+  sendModerationWarning,
   moderateMessage,
   getFlaggedContent,
-  autoModerateContent,
   reportContent,
   blockUser,
   unblockUser,
   getBlockedUsers,
   panicButton,
   getCrisisResources,
-  detectCrisisContent,
-  detectInappropriateContent,
-  reportValidation
+  reportValidation,
 };

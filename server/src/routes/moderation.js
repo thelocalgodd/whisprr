@@ -13,14 +13,16 @@ const {
   reportValidation,
 } = require("../controllers/moderationController");
 
-const { authenticate, authorize } = require("../middleware/auth");
-const { rateLimiters } = require("../middleware/security");
+const { authenticate, requireStaff } = require("../middleware/auth");
 
-router.post("/messages/:messageId", moderateMessage);
+router.get("/crisis-resources", getCrisisResources);
 
-router.get("/flagged", getFlaggedContent);
+router.use(authenticate);
+router.post("/messages/:messageId", requireStaff, moderateMessage);
 
-router.post("/report", reportContent);
+router.get("/flagged", requireStaff, getFlaggedContent);
+
+router.post("/report", reportValidation, reportContent);
 
 router.post("/block/:userId", blockUser);
 
@@ -30,6 +32,5 @@ router.get("/blocked", getBlockedUsers);
 
 router.post("/panic", panicButton);
 
-router.get("/crisis-resources", getCrisisResources);
 
 module.exports = router;
