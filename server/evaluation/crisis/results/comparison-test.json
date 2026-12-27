@@ -1,0 +1,22 @@
+{
+  "part": "test",
+  "crisis": {
+    "corrected": 17,
+    "newErrors": 1,
+    "newErrorIds": [
+      "negation-crisis-30"
+    ],
+    "exactP": 0.000145
+  },
+  "other": {
+    "corrected": 11,
+    "newErrors": 4,
+    "newErrorIds": [
+      "denial-08",
+      "denial-27",
+      "misspelled-ordinary-09",
+      "topic-30"
+    ],
+    "exactP": 0.118
+  }
+}
