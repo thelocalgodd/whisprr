@@ -1,7 +1,12 @@
-require("dotenv").config({ path: "../.env" });
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
+
+const { mongoUri } = require("../src/config/env");
+
+// All seeded accounts share this password. It is random unless you set it.
+const seedPassword =
+  process.env.SEED_PASSWORD || crypto.randomBytes(9).toString("base64url");
 
 // Import all models
 const User = require("../src/models/User");
@@ -12,57 +17,16 @@ const Resource = require("../src/models/Resource");
 const Notification = require("../src/models/Notification");
 
 // Model validation enums - matching exactly from models
-const userRoles = ["user", "counselor", "admin"];
-const authMethods = ["password", "firebase"];
-const verificationStatuses = [
-  "pending",
-  "approved",
-  "rejected",
-  "not_submitted",
-];
 
-const groupCategories = [
-  "anxiety",
-  "depression",
-  "relationships",
-  "trauma",
-  "addiction",
-  "grief",
-  "self-esteem",
-  "stress",
-  "other",
-];
 const groupTypes = ["public", "private", "support-circle"];
-const memberRoles = ["member", "moderator", "admin"];
 const postingPermissions = ["all", "counselors-only", "moderators-only"];
 
-const messageTypes = ["text", "image", "file", "audio", "video", "system"];
 
 const sessionTypes = ["private", "group", "counseling", "support-circle"];
 const sessionStatuses = ["active", "paused", "ended", "scheduled"];
 const sentimentTypes = ["positive", "neutral", "negative", "mixed"];
 const crisisSeverities = ["low", "medium", "high", "critical"];
 
-const resourceTypes = [
-  "article",
-  "video",
-  "audio",
-  "pdf",
-  "exercise",
-  "worksheet",
-  "guide",
-  "tool",
-];
-const resourceCategories = [
-  "mental-health",
-  "coping-strategies",
-  "self-help",
-  "crisis-support",
-  "relationships",
-  "mindfulness",
-  "therapy-techniques",
-  "educational",
-];
 const resourceStatuses = [
   "draft",
   "pending-review",
@@ -71,15 +35,6 @@ const resourceStatuses = [
   "archived",
 ];
 const visibilityTypes = ["public", "users-only", "counselors-only", "premium"];
-const targetAudiences = [
-  "teens",
-  "adults",
-  "seniors",
-  "parents",
-  "couples",
-  "professionals",
-];
-const difficulties = ["beginner", "intermediate", "advanced"];
 const licensingTypes = [
   "proprietary",
   "creative-commons",
@@ -87,32 +42,6 @@ const licensingTypes = [
   "custom",
 ];
 
-const notificationTypes = [
-  "message",
-  "group_invite",
-  "group_join",
-  "group_leave",
-  "counselor_request",
-  "counselor_assignment",
-  "session_scheduled",
-  "session_reminder",
-  "crisis_alert",
-  "moderation_warning",
-  "account_update",
-  "system_announcement",
-  "call_request",
-  "call_missed",
-  "resource_shared",
-  "report_update",
-];
-const priorities = ["low", "normal", "high", "urgent"];
-const notificationCategories = [
-  "communication",
-  "support",
-  "security",
-  "system",
-  "social",
-];
 
 // Helper function to generate random date within range
 const randomDate = (start = new Date(2024, 0, 1), end = new Date()) => {
@@ -127,17 +56,16 @@ const pickRandom = (array) => array[Math.floor(Math.random() * array.length)];
 // Helper function to generate random boolean
 const randomBoolean = () => Math.random() > 0.5;
 
-// Connect to database
+// The script deletes and writes data, so it accepts local databases only.
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+
 const connectDB = async () => {
-  try {
-    await mongoose.connect(
-      "mongodb+srv://REMOVED"
-    );
-    console.log("✅ Connected to MongoDB");
-  } catch (error) {
-    console.error("❌ MongoDB connection error:", error);
-    process.exit(1);
+  const { hostname } = new URL(mongoUri);
+  if (!LOCAL_HOSTS.includes(hostname)) {
+    throw new Error("Seeding stopped: MONGODB_URI is not a local database");
   }
+  await mongoose.connect(mongoUri);
+  console.log("✅ Connected to local MongoDB");
 };
 
 // Clear existing data
@@ -161,26 +89,20 @@ const clearDatabase = async () => {
 const seedUsers = async () => {
   console.log("👥 Seeding users...");
   const users = [];
+  const seedPasswordHash = await bcrypt.hash(seedPassword, 10);
 
   // Create admin users
   for (let i = 1; i <= 2; i++) {
     const admin = new User({
       username: `admin${i}`,
-      email: `admin${i}@whisprr.com`,
-      password: await bcrypt.hash("Admin123!", 10),
+      password: seedPasswordHash,
       role: "admin",
-      authMethod: "password",
       isAnonymous: false,
       profile: {
         displayName: `Admin ${i}`,
         bio: `System administrator ${i}`,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=admin${i}`,
         timezone: "UTC",
         languages: ["English"],
-      },
-      security: {
-        emailVerified: true,
-        twoFactorEnabled: false,
       },
       notifications: {
         inApp: true,
@@ -213,10 +135,8 @@ const seedUsers = async () => {
   for (let i = 1; i <= 5; i++) {
     const counselor = new User({
       username: `counselor${i}`,
-      email: `counselor${i}@whisprr.com`,
-      password: await bcrypt.hash("Counselor123!", 10),
+      password: seedPasswordHash,
       role: "counselor",
-      authMethod: "password",
       isAnonymous: false,
       counselorInfo: {
         isVerified: i <= 3, // First 3 counselors are verified
@@ -245,14 +165,9 @@ const seedUsers = async () => {
       profile: {
         displayName: `Dr. Counselor ${i}`,
         bio: `Experienced counselor specializing in ${counselorSpecializations[i - 1].join(", ")}`,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=counselor${i}`,
         pronouns: i % 2 === 0 ? "she/her" : "he/him",
         timezone: "UTC",
         languages: ["English", "Spanish"],
-      },
-      security: {
-        emailVerified: true,
-        twoFactorEnabled: i <= 2,
       },
       notifications: {
         inApp: true,
@@ -285,17 +200,14 @@ const seedUsers = async () => {
       username: isAnonymous
         ? `Anonymous_${crypto.randomBytes(3).toString("hex").toUpperCase()}`
         : `user${i}`,
-      email: isAnonymous ? undefined : `user${i}@example.com`,
-      password: await bcrypt.hash("User123!", 10),
+      password: seedPasswordHash,
       role: "user",
-      authMethod: "password",
       isAnonymous: isAnonymous,
       profile: {
         displayName: isAnonymous ? undefined : `User ${i}`,
         bio: isAnonymous
           ? undefined
           : `Regular user seeking support and guidance`,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=user${i}`,
         timezone: "UTC",
         languages: ["English"],
       },
@@ -305,8 +217,6 @@ const seedUsers = async () => {
         blockList: [],
       },
       security: {
-        emailVerified: !isAnonymous,
-        twoFactorEnabled: false,
         loginAttempts: Math.floor(Math.random() * 3),
       },
       notifications: {
@@ -647,10 +557,6 @@ const seedMessages = async (users, groups) => {
       content: {
         text: pickRandom(sampleMessages),
       },
-      encryption: {
-        isEncrypted: true,
-        algorithm: "AES",
-      },
       status: {
         sent: true,
         delivered: randomBoolean(),
@@ -682,14 +588,10 @@ const seedMessages = async (users, groups) => {
       const message = new Message({
         sender: sender._id,
         group: group._id,
-        conversationId: `group-${group._id}`,
+        conversationId: group._id.toString(),
         messageType: pickRandom(["text", "text", "text", "image", "system"]),
         content: {
           text: pickRandom(sampleMessages),
-        },
-        encryption: {
-          isEncrypted: true,
-          algorithm: "AES",
         },
         status: {
           sent: true,
@@ -714,7 +616,10 @@ const seedMessages = async (users, groups) => {
     }
   }
 
-  const savedMessages = await Message.insertMany(messages);
+  // insertMany skips the save hook that encrypts the text and sets the expiry.
+  const savedMessages = await Promise.all(
+    messages.map((message) => message.save())
+  );
   console.log(`✅ Created ${savedMessages.length} messages`);
   return savedMessages;
 };
@@ -765,10 +670,11 @@ const seedResources = async (users) => {
       difficulty: "beginner",
     },
     {
-      title: "Crisis Hotline Numbers",
-      description: "Emergency contact numbers for immediate help",
+      title: "Crisis Contacts in Ghana",
+      description:
+        "Mental Health Authority: 0800 678 678 (toll-free, 24 hours). Emergencies: 112.",
       category: "crisis-support",
-      type: "pdf",
+      type: "article",
       tags: ["crisis", "emergency", "hotline"],
       targetAudience: ["adults", "teens"],
       difficulty: "beginner",
@@ -1117,10 +1023,7 @@ const seedNotifications = async (users, groups, sessions, messages) => {
               deliveredAt: new Date(),
             },
             data: {
-              additionalInfo: {
-                severity: "high",
-                keywords: ["help", "crisis"],
-              },
+              additionalInfo: { severity: "high" },
             },
             createdAt: new Date(),
           })
@@ -1203,10 +1106,8 @@ const seedDatabase = async () => {
     console.log(`   - Resources: ${resources.length}`);
     console.log(`   - Notifications: ${notifications.length}`);
 
-    console.log("\n🔐 Test Credentials:");
-    console.log("   Admin: admin1@whisprr.com / Admin123!");
-    console.log("   Counselor: counselor1@whisprr.com / Counselor123!");
-    console.log("   User: user1@example.com / User123!");
+    console.log("\n🔐 Local test accounts: admin1, counselor1, user1");
+    console.log(`   Password for all of them: ${seedPassword}`);
 
     process.exit(0);
   } catch (error) {

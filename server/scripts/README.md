@@ -73,23 +73,13 @@ Various notification types:
 - Crisis alerts
 - Account updates
 
-### Test Credentials
+### Test accounts
 
-After seeding, you can use these test accounts:
+Seeded usernames include `admin1`, `counselor1` and `user1`.
+The script prints one random password for all seeded accounts.
+Set `SEED_PASSWORD` to choose the password.
 
-```
-Admin Account:
-Email: admin1@whisprr.com
-Password: Admin123!
-
-Counselor Account:
-Email: counselor1@whisprr.com  
-Password: Counselor123!
-
-Regular User Account:
-Email: user1@example.com
-Password: User123!
-```
+The script stops if `MONGODB_URI` is not a local database.
 
 ### Features Demonstrated
 

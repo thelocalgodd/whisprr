@@ -9,10 +9,8 @@ console.log('🚀 Whisprr Server Setup Script\n');
 // Create required directories
 const directories = [
   'uploads',
-  'uploads/messages',
   'uploads/resources', 
-  'uploads/verification',
-  'logs'
+  'uploads/verification'
 ];
 
 console.log('📁 Creating directories...');
@@ -39,13 +37,11 @@ if (!fs.existsSync(envPath) && fs.existsSync(envExamplePath)) {
   const jwtSecret = crypto.randomBytes(64).toString('hex');
   const jwtRefreshSecret = crypto.randomBytes(64).toString('hex');
   const encryptionKey = crypto.randomBytes(32).toString('hex');
-  const sessionSecret = crypto.randomBytes(32).toString('hex');
   
   // Replace placeholder values
   envContent = envContent.replace('your_super_secret_jwt_key_here_change_in_production', jwtSecret);
   envContent = envContent.replace('your_refresh_token_secret_here', jwtRefreshSecret);
   envContent = envContent.replace('your_32_character_encryption_key_here', encryptionKey);
-  envContent = envContent.replace('your_session_secret_here', sessionSecret);
   
   fs.writeFileSync(envPath, envContent);
   console.log('✅ Created .env file with secure keys');
@@ -116,15 +112,9 @@ directories.filter(dir => dir.startsWith('uploads/')).forEach(dir => {
 console.log('\n🎉 Setup completed successfully!\n');
 
 console.log('📋 Next steps:');
-console.log('1. Update .env file with your MongoDB URI and other settings');
-console.log('2. Install dependencies: npm install');
+console.log('1. Start a local MongoDB server, or change MONGODB_URI in .env');
+console.log('2. Create an administrator: npm run create-admin');
 console.log('3. Start development server: npm run dev');
 console.log('4. Visit http://localhost:5000/health to verify server is running\n');
-
-console.log('🔧 Optional configurations:');
-console.log('- Set up Firebase for anonymous authentication');
-console.log('- Configure email settings for notifications');
-console.log('- Set up Redis for better session management');
-console.log('- Configure TURN servers for WebRTC\n');
 
 console.log('📖 For more information, check README.md');
