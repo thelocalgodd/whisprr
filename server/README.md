@@ -12,6 +12,7 @@ The REST API and Socket.IO server. See the [main README](../README.md) for setup
 - `src/middleware`: authentication, rate limits, validation, uploads and errors.
 - `scripts`: setup, administrator creation and synthetic data.
 - `tests`: Jest tests against a local MongoDB.
+- `evaluation`: synthetic data, scripts and results for the [evaluation](evaluation/README.md).
 
 ## API
 

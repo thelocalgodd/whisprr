@@ -86,8 +86,8 @@ It would also need key management on each device. That change is too large for t
 
 **Safety**
 
-- The crisis detector looks for five fixed English phrases. It misses indirect wording, Pidgin, other languages and misspellings.
-- It also reacts to text that is not a crisis, for example a denial.
+- The crisis detector is a list of phrase rules for English and Pidgin. On held-out synthetic text it missed 64 of 90 crisis sentences, and all indirect ones. See the [evaluation](server/evaluation/README.md).
+- It also reacts to text that is not a crisis: 11 of 90 other sentences in the same test.
 - It does not check group names, session titles or resource text.
 - Alerts wait in the admin app. Nobody receives a call, a text message or an email.
 - Approval of a counsellor is a manual decision. There is no identity, licence or background check.
