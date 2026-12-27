@@ -1,3 +1,4 @@
+const os = require("os");
 const mongoose = require("mongoose");
 const User = require("../src/models/User");
 const authService = require("../src/services/authService");
@@ -7,7 +8,8 @@ const PASSWORD = "password123";
 
 /** Waits for the indexes, so that a test never races with an index build. */
 const connect = async () => {
-  await mongoose.connect(process.env.MONGODB_URI);
+  // The driver loads "os" with import(), which Jest does not support.
+  await mongoose.connect(process.env.MONGODB_URI, { runtimeAdapters: { os } });
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
 };
 
