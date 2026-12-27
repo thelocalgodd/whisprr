@@ -14,6 +14,8 @@ const {
   rejectResource,
   getPendingResources,
   upload,
+  requireAuthor,
+  getResourceFile,
   createResourceValidation,
   ratingValidation,
 } = require("../controllers/resourceController");
@@ -21,26 +23,27 @@ const {
 const { authenticate, authorize, optionalAuth } = require("../middleware/auth");
 const { rateLimiters } = require("../middleware/security");
 
-router.post("/", upload.single("file"), createResource);
+router.get("/", optionalAuth, getResources);
+router.get("/my-bookmarks", authenticate, getMyBookmarks);
+router.get("/pending", authenticate, authorize("admin"), getPendingResources);
+router.get("/:resourceId", optionalAuth, getResource);
+router.get("/:resourceId/file", optionalAuth, getResourceFile);
 
-router.get("/", getResources);
+router.use(authenticate);
 
-router.get("/my-bookmarks", getMyBookmarks);
-
-router.get("/pending", getPendingResources);
-
-router.get("/:resourceId", getResource);
-
+router.post(
+  "/",
+  requireAuthor,
+  rateLimiters.upload,
+  upload.single("file"),
+  createResourceValidation,
+  createResource
+);
 router.put("/:resourceId", updateResource);
-
 router.delete("/:resourceId", deleteResource);
-
-router.post("/:resourceId/rate", rateResource);
-
+router.post("/:resourceId/rate", ratingValidation, rateResource);
 router.post("/:resourceId/bookmark", bookmarkResource);
-
-router.post("/:resourceId/approve", approveResource);
-
-router.post("/:resourceId/reject", rejectResource);
+router.post("/:resourceId/approve", authorize("admin"), approveResource);
+router.post("/:resourceId/reject", authorize("admin"), rejectResource);
 
 module.exports = router;

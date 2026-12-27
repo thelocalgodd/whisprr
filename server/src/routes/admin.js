@@ -16,15 +16,15 @@ const {
 } = require("../controllers/adminController");
 
 const { authenticate, authorize } = require("../middleware/auth");
-const { rateLimiters } = require("../middleware/security");
 
+router.use(authenticate, authorize("admin"));
 router.get("/dashboard", getDashboardStats);
 
 router.get("/users", getUsers);
 
 router.get("/users/:userId", getUserDetails);
 
-router.post("/users/:userId/ban", banUser);
+router.post("/users/:userId/ban", banValidation, banUser);
 
 router.post("/users/:userId/unban", unbanUser);
 

@@ -15,12 +15,13 @@ const {
   feedbackValidation,
 } = require("../controllers/callController");
 
-const { authenticate, authorize } = require("../middleware/auth");
+const { authenticate } = require("../middleware/auth");
 const { rateLimiters } = require("../middleware/security");
+
+router.use(authenticate);
 
 router.post(
   "/initiate",
-  authenticate,
   rateLimiters.call,
   callValidation,
   initiateCall
@@ -38,7 +39,7 @@ router.get("/history", getCallHistory);
 
 router.get("/active", getActiveCall);
 
-router.post("/:callId/feedback", submitCallFeedback);
+router.post("/:callId/feedback", feedbackValidation, submitCallFeedback);
 
 router.get("/counselor-stats", getCounselorStats);
 

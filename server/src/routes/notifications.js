@@ -17,9 +17,9 @@ const {
   bulkNotificationValidation,
 } = require("../controllers/notificationController");
 
-const { authenticate, requireRole } = require("../middleware/auth");
+const { authenticate, authorize } = require("../middleware/auth");
 
-const { rateLimiters } = require("../middleware/security");
+router.use(authenticate);
 
 // Get all notifications for authenticated user
 router.get("/", getNotifications);
@@ -31,7 +31,7 @@ router.get("/unread-count", getUnreadCount);
 router.get("/category/:category", getNotificationsByCategory);
 
 // Get notification statistics (admin only)
-router.get("/stats", getNotificationStats);
+router.get("/stats", authorize("admin"), getNotificationStats);
 
 // Mark specific notification as read
 router.patch("/:notificationId/read", markAsRead);
@@ -48,10 +48,20 @@ router.delete("/:notificationId", deleteNotification);
 // Update notification preferences
 router.put("/preferences", updateNotificationPreferences);
 
-// Create single notification (admin/counselor only)
-router.post("/", createNotification);
+// Create single notification (admin only)
+router.post(
+  "/",
+  authorize("admin"),
+  createNotificationValidation,
+  createNotification
+);
 
 // Create bulk notifications (admin only)
-router.post("/bulk", createBulkNotifications);
+router.post(
+  "/bulk",
+  authorize("admin"),
+  bulkNotificationValidation,
+  createBulkNotifications
+);
 
 module.exports = router;

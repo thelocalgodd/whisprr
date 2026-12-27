@@ -147,11 +147,10 @@ notificationSchema.index({ priority: 1, createdAt: -1 });
 notificationSchema.index({ createdAt: -1 });
 
 // Set default expiration to 90 days if not specified
-notificationSchema.pre('save', function(next) {
+notificationSchema.pre('save', async function() {
   if (!this.expiresAt) {
     this.expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
   }
-  next();
 });
 
 // Instance methods

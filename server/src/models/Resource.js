@@ -25,8 +25,8 @@ const resourceSchema = new mongoose.Schema({
   content: {
     text: String,
     fileUrl: String,
+    fileName: String,
     externalUrl: String,
-    embedCode: String,
     duration: Number,
     pages: Number
   },
@@ -176,11 +176,7 @@ const resourceSchema = new mongoose.Schema({
     metaTitle: String,
     metaDescription: String,
     keywords: [String],
-    slug: {
-      type: String,
-      unique: true,
-      sparse: true
-    }
+    slug: String
   },
   isActive: {
     type: Boolean,
@@ -199,9 +195,10 @@ resourceSchema.index({ tags: 1 });
 resourceSchema.index({ 'metadata.averageRating': -1 });
 resourceSchema.index({ 'metadata.views': -1 });
 resourceSchema.index({ uploadedBy: 1 });
+
 resourceSchema.index({ 'seo.slug': 1 });
 
-resourceSchema.pre('save', function(next) {
+resourceSchema.pre('save', async function() {
   if (this.metadata.ratings && this.metadata.ratings.length > 0) {
     const sum = this.metadata.ratings.reduce((acc, curr) => acc + curr.rating, 0);
     this.metadata.averageRating = sum / this.metadata.ratings.length;
@@ -216,7 +213,6 @@ resourceSchema.pre('save', function(next) {
       .trim();
   }
   
-  next();
 });
 
 resourceSchema.methods.incrementView = function() {
