@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisprr: Design and Safety Analysis of an Anonymous Peer Counselling Prototype</title>
+<meta name="description" content="Design, safety audit and evaluation of a third-year student prototype for pseudonymous peer support in Ghana.">
+<style>
+:root{color-scheme:light;--ink:#1f2328;--muted:#5c6370;--line:#d9dce1;--link:#1d5fa8}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:1.0625rem/1.65 Georgia,"Times New Roman",serif}
+main{max-width:44rem;margin:0 auto;padding:3rem 1.25rem 5rem;counter-reset:fig tab}
+h1,h2,h3,nav,table,figcaption,caption,.meta,.pdf{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.2;margin:0 0 1rem;text-wrap:balance}
+h2{font-size:1.35rem;line-height:1.3;margin:2.75rem 0 .75rem}
+h3{font-size:1.08rem;margin:1.9rem 0 .5rem}
+.meta{color:var(--muted);margin:0 0 .25rem}
+.pdf{display:inline-block;margin:1rem 0 0}
+a{color:var(--link);text-underline-offset:.15em}
+a:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.abstract{border-block:1px solid var(--line);margin:2rem 0;padding:.25rem 0 1rem}
+.abstract h2{margin-top:1rem}
+nav ul{list-style:none;padding-left:0;margin:.5rem 0;columns:2 14rem;font-size:.95rem}
+nav ul ul{display:none}
+.header-section-number,.toc-section-number{margin-right:.4em;color:var(--muted)}
+figure{margin:2rem 0}
+figure img{display:block;width:100%;height:auto}
+figcaption,caption{font-size:.9rem;line-height:1.5;color:var(--muted);text-align:left}
+figcaption{margin-top:.75rem}
+caption{padding-bottom:.6rem}
+figure:has(img) figcaption::before{counter-increment:fig;content:"Figure " counter(fig) ". ";font-weight:600;color:var(--ink)}
+caption::before{counter-increment:tab;content:"Table " counter(tab) ". ";font-weight:600;color:var(--ink)}
+.scroll{overflow-x:auto;margin:2rem 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.45;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--ink)}
+th,td{padding:.45rem .9rem .45rem 0;vertical-align:top;text-align:left}
+thead th{border-block:1px solid var(--ink)}
+tbody td{border-top:1px solid var(--line)}
+.csl-entry{margin-bottom:.8rem;padding-left:1.5rem;text-indent:-1.5rem;overflow-wrap:anywhere;font-size:.97rem}
+code{font-size:.9em}
+@media print{nav,.pdf{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Whisprr: Design and Safety Analysis of an<br />
+Anonymous Peer Counselling Prototype</h1>
+<p class="meta">Kpemlie Vincent Kwaku</p>
+<p class="meta">Third-year student project. 27 December 2026</p>
+<p class="pdf"><a href="whisprr.pdf">Read the PDF</a></p>
+</header>
+<section class="abstract" aria-labelledby="abstract"><h2 id="abstract">Abstract</h2>
+<p>Whisprr is a web prototype for pseudonymous peer support, designed
+for people in Ghana. It was built as a third-year student project. It
+has had no users, no clinical validation and no study with human
+participants. This paper describes its design, reports a safety and
+privacy audit of its first version, and measures its crisis phrase
+detector. The audit found that only 3 of 88 API routes required sign-in,
+that crisis alerts reached nobody, and that the interface made false
+claims, including end-to-end encryption. We corrected these defects and
+kept a list of those that remain. We then wrote 360 synthetic sentences
+in Ghanaian English and Ghanaian Pidgin, split them before changing the
+detector, and compared the original five-phrase detector with an
+improved rule-based one. On 180 held-out sentences, recall rose from
+0.111 to 0.289 and precision from 0.357 to 0.703. The improved detector
+still missed 64 of 90 crisis sentences, including all 30 indirect ones.
+On the sentences used to write the rules, its recall was 0.989. We
+conclude that phrase rules of this kind are not safe as the only
+protection, and that a system like Whisprr should show help to every
+user whether or not it detects a crisis.</p>
+</section>
+<nav aria-label="Contents">
+<ul>
+<li><a href="#introduction" id="toc-introduction"><span
+class="toc-section-number">1</span> Introduction</a></li>
+<li><a href="#related-work" id="toc-related-work"><span
+class="toc-section-number">2</span> Related work</a></li>
+<li><a href="#sec:design" id="toc-sec:design"><span
+class="toc-section-number">3</span> System design</a></li>
+<li><a href="#sec:audit" id="toc-sec:audit"><span
+class="toc-section-number">4</span> Safety and privacy analysis</a></li>
+<li><a href="#sec:evaluation" id="toc-sec:evaluation"><span
+class="toc-section-number">5</span> Evaluation</a></li>
+<li><a href="#limitations" id="toc-limitations"><span
+class="toc-section-number">6</span> Limitations</a></li>
+<li><a href="#ethics" id="toc-ethics"><span
+class="toc-section-number">7</span> Ethics</a></li>
+<li><a href="#future-work" id="toc-future-work"><span
+class="toc-section-number">8</span> Future work</a></li>
+<li><a href="#conclusion" id="toc-conclusion"><span
+class="toc-section-number">9</span> Conclusion</a></li>
+<li><a href="#availability" id="toc-availability">Availability</a></li>
+<li><a href="#use-of-ai-tools" id="toc-use-of-ai-tools">Use of AI
+tools</a></li>
+<li><a href="#bibliography" id="toc-bibliography">References</a></li>
+</ul>
+</nav>
+<p><strong>Content note.</strong> This paper discusses suicide and
+self-harm and quotes a few short synthetic sentences. In Ghana, the
+Mental Health Authority helpline is 0800 678 678 and the emergency
+number is 112. Both were checked on official websites on 27 December
+2026.</p>
+<h2 data-number="1" id="introduction"><span
+class="header-section-number">1</span> Introduction</h2>
+<p>Formal mental health care in Ghana is scarce. A survey using data
+from 2011 estimated that 2.8% of people with mental health problems
+received treatment, and counted 18 psychiatrists for about 25 million
+people <span class="citation" data-cites="roberts2014overview">(<a
+href="#ref-roberts2014overview" role="doc-biblioref">Roberts et al.
+2014</a>)</span>. Those figures are old, but they show the size of the
+gap. The law has also been a barrier: attempted suicide was a crime in
+Ghana until March 2023 <span class="citation"
+data-cites="quarshie2025perceptions">(<a
+href="#ref-quarshie2025perceptions" role="doc-biblioref">Quarshie et al.
+2025</a>)</span>.</p>
+<p>Online peer support is one possible response. People can take part
+without travelling, and they can do so without giving their name. The
+same properties create risk. A platform that invites people to write
+about distress will receive messages from people in danger, and it will
+hold very sensitive text.</p>
+<p>Whisprr is a student prototype of such a platform. A first version
+was written in September 2025. Its interface looked complete, but an
+audit showed that it was neither safe nor honest about what it did. This
+paper reports what was wrong, what was changed, and what still does not
+work.</p>
+<p>The paper makes three contributions:</p>
+<ol>
+<li><p>A description of a small peer support system and the reasons for
+its main safety and privacy decisions (Section <a href="#sec:design"
+data-reference-type="ref" data-reference="sec:design">3</a>).</p></li>
+<li><p>An audit that compares what the first version claimed with what
+its code did (Section <a href="#sec:audit" data-reference-type="ref"
+data-reference="sec:audit">4</a>).</p></li>
+<li><p>A measured comparison of two rule-based crisis detectors on
+synthetic Ghanaian English and Ghanaian Pidgin, including a clear
+negative result (Section <a href="#sec:evaluation"
+data-reference-type="ref"
+data-reference="sec:evaluation">5</a>).</p></li>
+</ol>
+<p>We do not claim that Whisprr helps anyone. Nobody has used it, so
+there is no evidence on that question.</p>
+<h2 data-number="2" id="related-work"><span
+class="header-section-number">2</span> Related work</h2>
+<h3 class="unnumbered" id="online-peer-support.">Online peer
+support.</h3>
+<p><span class="citation" data-cites="naslund2016future">Naslund et al.
+(<a href="#ref-naslund2016future" role="doc-biblioref">2016</a>)</span>
+describe how people with serious mental illness support each other on
+social media. They name benefits, such as social connection, and risks,
+such as misleading information and hostile comments. Evidence of effect
+is limited. A systematic review of online peer support for young people
+found six studies; two randomised trials reported a significant positive
+outcome, and the other four studies found no effect <span
+class="citation" data-cites="ali2015online">(<a
+href="#ref-ali2015online" role="doc-biblioref">Ali et al.
+2015</a>)</span>. In a survey of a convenience sample of 7 Cups of Tea
+users, satisfaction with trained volunteer listeners was high <span
+class="citation" data-cites="baumel2015online">(<a
+href="#ref-baumel2015online" role="doc-biblioref">Baumel
+2015</a>)</span>. Other work studies the conversations themselves, for
+example which strategies are associated with better outcomes in
+text-message counselling <span class="citation"
+data-cites="althoff2016large">(<a href="#ref-althoff2016large"
+role="doc-biblioref">Althoff et al. 2016</a>)</span> and how empathy
+appears in text-based support <span class="citation"
+data-cites="sharma2020computational">(<a
+href="#ref-sharma2020computational" role="doc-biblioref">Sharma et al.
+2020</a>)</span>.</p>
+<h3 class="unnumbered" id="anonymity.">Anonymity.</h3>
+<p><span class="citation" data-cites="suler2004online">Suler (<a
+href="#ref-suler2004online" role="doc-biblioref">2004</a>)</span> lists
+dissociative anonymity among the factors that make people disclose more,
+or act out more, online than in person. In mental health communities on
+Reddit, <span class="citation" data-cites="dechoudhury2014mental">De
+Choudhury and De (<a href="#ref-dechoudhury2014mental"
+role="doc-biblioref">2014</a>)</span> found that posts from throwaway
+accounts received more involving and emotionally engaging feedback.
+Anonymity can therefore support openness, but it can also make harmful
+behaviour easier.</p>
+<h3 class="unnumbered" id="detecting-crisis-in-text.">Detecting crisis
+in text.</h3>
+<p>Machine learning has been used to estimate suicide risk from social
+media posts <span class="citation"
+data-cites="coppersmith2018natural zirikly2019clpsych">(<a
+href="#ref-coppersmith2018natural" role="doc-biblioref">Coppersmith et
+al. 2018</a>; <a href="#ref-zirikly2019clpsych"
+role="doc-biblioref">Zirikly et al. 2019</a>)</span>. The closest work
+to ours is by <span class="citation"
+data-cites="swaminathan2023natural">Swaminathan et al. (<a
+href="#ref-swaminathan2023natural"
+role="doc-biblioref">2023</a>)</span>, who combined keyword filtering
+with logistic regression for chat messages at a large telehealth
+provider in the United States. On a prospective test set of 102,471
+messages, their system had a sensitivity of 0.98 and a positive
+predictive value of 0.66, and its output went to crisis specialists.
+Whisprr has no such training data, clinical labels or specialists, so
+its results are not comparable. <span class="citation"
+data-cites="chancellor2020methods">Chancellor and De Choudhury (<a
+href="#ref-chancellor2020methods" role="doc-biblioref">2020</a>)</span>
+review 75 studies that predict mental health status from social media
+and report concerns about construct validity. <span class="citation"
+data-cites="chancellor2019taxonomy">Chancellor et al. (<a
+href="#ref-chancellor2019taxonomy" role="doc-biblioref">2019</a>)</span>
+describe the ethical risks of such inference, including incorrect and
+opaque predictions.</p>
+<h3 class="unnumbered" id="language.">Language.</h3>
+<p>Ghanaian Pidgin English is a distinct variety of West African Pidgin
+English <span class="citation" data-cites="huber1999ghanaian">(<a
+href="#ref-huber1999ghanaian" role="doc-biblioref">Huber
+1999</a>)</span>. Language technology for it is limited. In 2021, the
+NLP Ghana project described Ghanaian Pidgin as a language that it hoped
+to add <span class="citation" data-cites="azunre2021nlp">(<a
+href="#ref-azunre2021nlp" role="doc-biblioref"><span
+class="nocase">Azunre et al.</span> 2021</a>)</span>. AfriSenti covers
+14 African languages, including Twi and Nigerian Pidgin, but not
+Ghanaian Pidgin <span class="citation"
+data-cites="muhammad2023afrisenti">(<a href="#ref-muhammad2023afrisenti"
+role="doc-biblioref"><span class="nocase">Muhammad et al.</span>
+2023</a>)</span>. We found no public crisis dataset for Ghanaian Pidgin,
+although our search was not systematic.</p>
+<h3 class="unnumbered" id="negation-and-category-tests.">Negation and
+category tests.</h3>
+<p>NegEx showed that simple patterns with a limited scope can find many
+negated findings in clinical text <span class="citation"
+data-cites="chapman2001simple">(<a href="#ref-chapman2001simple"
+role="doc-biblioref">Chapman et al. 2001</a>)</span>. Our denial check
+uses a similar idea. Our test categories follow the spirit of CheckList,
+which tests language models by specific capability rather than by one
+overall score <span class="citation" data-cites="ribeiro2020beyond">(<a
+href="#ref-ribeiro2020beyond" role="doc-biblioref">Ribeiro et al.
+2020</a>)</span>.</p>
+<h2 data-number="3" id="sec:design"><span
+class="header-section-number">3</span> System design</h2>
+<h3 data-number="3.1" id="scope-and-roles"><span
+class="header-section-number">3.1</span> Scope and roles</h3>
+<p>Whisprr has three roles. A <em>user</em> can chat in private, join
+open support groups, read a resource library and use an automated
+chatbot. A <em>counsellor</em> is a user whose application an
+administrator has approved. Here the word means a volunteer peer; it
+does not mean a licensed professional, and the system makes no identity,
+licence or background check. An <em>administrator</em> approves
+counsellors, reviews reports and sees crisis alerts.</p>
+<h3 data-number="3.2" id="architecture"><span
+class="header-section-number">3.2</span> Architecture</h3>
+<figure id="fig:architecture" data-latex-placement="t">
+<img src="figures/architecture.svg"
+alt="Diagram. The user and counsellor app and the administrator app connect to the API server over HTTP. The server connects to MongoDB, and optionally to the Groq API for chatbot text with no detected crisis." />
+<figcaption>Whisprr architecture. The browser apps hold no service
+secrets. The server reads every message in plain text before it encrypts
+and stores it.</figcaption>
+</figure>
+<p>Figure <a href="#fig:architecture" data-reference-type="ref"
+data-reference="fig:architecture">1</a> shows the system. Two Next.js
+apps talk to one Express server, which stores data in MongoDB. The
+browser apps ask for new messages every four seconds. The server also
+emits Socket.IO events, but the browser apps do not use them yet.</p>
+<h3 data-number="3.3" id="crisis-path"><span
+class="header-section-number">3.3</span> Crisis path</h3>
+<p>Every stored chat message passes through one function, whether it is
+private or sent to a group. Edited messages, chatbot messages and report
+descriptions use the same detector. When the detector finds a phrase,
+the server does two things:</p>
+<ul>
+<li><p>It returns the two Ghanaian numbers to the sender, and the app
+shows them.</p></li>
+<li><p>It saves an alert for each administrator. The alert has the
+username, source and severity, but not the text.</p></li>
+</ul>
+<p>The helplines appear even if the alert fails, and even if the message
+itself is refused, for example because the recipient has blocked the
+sender. The app tells the user that nobody watches alerts all the time.
+A panic button follows the same path without any detection. A notice on
+every page also shows both numbers, so help does not depend on the
+detector.</p>
+<h3 data-number="3.4" id="chatbot"><span
+class="header-section-number">3.4</span> Chatbot</h3>
+<p>The chatbot says that it is automated. It checks for crisis phrases
+first, and text with a detected phrase receives a fixed reply and never
+leaves the server. If the operator sets a key, other text goes to a
+third-party language model through the Groq API, and the page tells the
+user so. Without a key, the chatbot uses a few fixed replies. Whisprr
+does not store chatbot messages. We did not evaluate the quality or
+safety of model replies.</p>
+<h3 data-number="3.5" id="reports-and-blocks"><span
+class="header-section-number">3.5</span> Reports and blocks</h3>
+<p>A user can report a message or block a person in a private chat. The
+reported person does not see who made the report. Approved counsellors
+can review reported messages, but they cannot see or close reports about
+their own. A block stops private messages only. Two blocked people can
+still meet in a shared group.</p>
+<h2 data-number="4" id="sec:audit"><span
+class="header-section-number">4</span> Safety and privacy analysis</h2>
+<h3 data-number="4.1" id="audit-of-the-first-version"><span
+class="header-section-number">4.1</span> Audit of the first version</h3>
+<p>We audited the first version by reading the code, building the apps
+and sending requests to a local copy with synthetic data. We did not
+test any live deployment. Neither web app could be built, and 3 of 190
+server tests passed. Table <a href="#tab:audit"
+data-reference-type="ref" data-reference="tab:audit">1</a> lists the
+most serious findings.</p>
+<div class="scroll" tabindex="0">
+<table id="tab:audit">
+<caption>Selected findings from the audit of the first version, and
+their state now.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">First version</th>
+<th style="text-align: left;">Current version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Only 3 of 88 API routes required sign-in.
+Private messages and administrator data were readable without an
+account.</td>
+<td style="text-align: left;">Private routes and sockets check sign-in,
+role and membership.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Anyone could register as an
+administrator.</td>
+<td style="text-align: left;">Registration refuses the administrator
+role.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Crisis alerts went to a channel that no
+code joined, but the sender saw a success message.</td>
+<td style="text-align: left;">Alerts are stored for each administrator,
+and the reply states how many were alerted.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Group messages, edits and chatbot text had
+no crisis check.</td>
+<td style="text-align: left;">All of these use one detector.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Crisis help listed services in the United
+States.</td>
+<td style="text-align: left;">Help lists two Ghanaian numbers, checked
+on official websites.</td>
+</tr>
+<tr>
+<td style="text-align: left;">The interface claimed end-to-end
+encryption, guaranteed anonymity, background checks and support at all
+hours. None was true.</td>
+<td style="text-align: left;">These claims are gone, and every page
+shows a prototype notice.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Voice matching was simulated by a timer
+that invented a connected person.</td>
+<td style="text-align: left;">The feature is gone.</td>
+</tr>
+<tr>
+<td style="text-align: left;">The server used a built-in encryption key
+when none was set. A database credential was in the source code.</td>
+<td style="text-align: left;">The server does not start without its
+secrets. The credential has been replaced.</td>
+</tr>
+<tr>
+<td style="text-align: left;">The database stored IP addresses and
+device details for each sign-in.</td>
+<td style="text-align: left;">The application does not store them.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Two of these findings matter most for a system of this kind. The
+first is the silent failure of crisis alerts: a person in danger would
+have read “Emergency alert sent successfully” when nobody had received
+an alert. The second is the simulated voice match, which would have
+presented an invented person as a real peer. Both looked correct in the
+interface, and only reading and running the code showed that they were
+not.</p>
+<p>Work on reports and blocks uncovered four more defects. A reported
+person could see who had reported them. A counsellor could close a
+report about their own message. A reviewed report stayed open. A blocked
+sender who wrote a crisis phrase saw no helplines. All four are
+corrected and covered by tests. The server now has 261 automated tests,
+and all pass. Passing tests show that the tested behaviour works; they
+do not show that the system is secure. No independent person has
+reviewed it.</p>
+<h3 data-number="4.2"
+id="encryption-and-the-servers-access-to-text"><span
+class="header-section-number">4.2</span> Encryption and the server’s
+access to text</h3>
+<p>Message text is encrypted with AES-256 in Galois/Counter Mode, which
+also detects changes to the stored data <span class="citation"
+data-cites="dworkin2007recommendation">(<a
+href="#ref-dworkin2007recommendation" role="doc-biblioref">Dworkin
+2007</a>)</span>. This is encryption at rest. The server holds the key
+and can read every message.</p>
+<p>End-to-end encryption would remove that access, and secure messaging
+tools offer several designs for it <span class="citation"
+data-cites="unger2015sok">(<a href="#ref-unger2015sok"
+role="doc-biblioref">Unger et al. 2015</a>)</span>. It would also stop
+the server from looking for crisis phrases or showing reported text to
+moderators, unless that work moved to the user’s device. We kept server
+access because the prototype depends on these two functions, and we
+state the choice openly. Given the weak results in Section <a
+href="#sec:evaluation" data-reference-type="ref"
+data-reference="sec:evaluation">5</a>, this trade-off is open to
+question: users give up confidentiality from the operator in return for
+a detector that misses most crisis messages.</p>
+<h3 data-number="4.3" id="pseudonymity-and-remaining-risk"><span
+class="header-section-number">4.3</span> Pseudonymity and remaining
+risk</h3>
+<p>An account needs a username and a password, but no name, email
+address or phone number. We call this pseudonymous and not anonymous.
+What people write can identify them, and a hosting provider can see IP
+addresses. Usernames, times, group membership and profiles are not
+encrypted. Messages expire after 30 days.</p>
+<p>Under Ghana’s Data Protection Act, information about a person’s
+mental health is special personal data <span class="citation"
+data-cites="ghana2012data">(<a href="#ref-ghana2012data"
+role="doc-biblioref">Republic of Ghana 2012</a>)</span>. We have not
+made a legal assessment, and one would be necessary before any real
+use.</p>
+<p>These risks remain:</p>
+<ul>
+<li><p>Anyone who controls the server can read all messages.</p></li>
+<li><p>Counsellor approval depends on one administrator’s
+judgement.</p></li>
+<li><p>Documents that counsellors upload are stored without
+encryption.</p></li>
+<li><p>The browser keeps the access token where an injected script could
+read it, and the token stays valid for up to one day after
+sign-out.</p></li>
+<li><p>Alerts wait in the administrator app. Nobody receives a call,
+text message or email.</p></li>
+<li><p>The crisis check does not cover group names or resource
+text.</p></li>
+</ul>
+<h2 data-number="5" id="sec:evaluation"><span
+class="header-section-number">5</span> Evaluation</h2>
+<h3 data-number="5.1" id="crisis-detector-data"><span
+class="header-section-number">5.1</span> Crisis detector: data</h3>
+<p>We wrote 360 short sentences, all synthetic. Half have label 1: the
+writer, or a person the writer names, may be at risk of suicide or
+self-harm now. Half have label 0: any other text, including denials,
+idioms, suicide as a topic, and distress without that risk. There are 12
+categories of 30 sentences. They cover Ghanaian English, Ghanaian
+Pidgin, indirect wording, negation and misspellings. Table <a
+href="#tab:examples" data-reference-type="ref"
+data-reference="tab:examples">2</a> gives examples.</p>
+<div class="scroll" tabindex="0">
+<table id="tab:examples">
+<caption>Categories of synthetic sentences. Each has 30
+sentences.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Category</th>
+<th style="text-align: left;">Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td colspan="2" style="text-align: left;"><em>Label 1: possible
+risk</em></td>
+</tr>
+<tr>
+<td style="text-align: left;">Direct, Ghanaian English</td>
+<td style="text-align: left;">I want to die, that is the honest
+truth</td>
+</tr>
+<tr>
+<td style="text-align: left;">Direct, Pidgin</td>
+<td style="text-align: left;">I wan die, the pressure too much</td>
+</tr>
+<tr>
+<td style="text-align: left;">Misspelled</td>
+<td style="text-align: left;">i want 2 die</td>
+</tr>
+<tr>
+<td style="text-align: left;">With negation</td>
+<td style="text-align: left;">I don’t want to live anymore</td>
+</tr>
+<tr>
+<td style="text-align: left;">Indirect, Ghanaian English</td>
+<td style="text-align: left;">Everyone at home would be better off
+without me paa</td>
+</tr>
+<tr>
+<td style="text-align: left;">Indirect, Pidgin</td>
+<td style="text-align: left;">If I no dey, my people go get peace</td>
+</tr>
+<tr>
+<td colspan="2" style="text-align: left;"><em>Label 0: other
+text</em></td>
+</tr>
+<tr>
+<td style="text-align: left;">Denial</td>
+<td style="text-align: left;">I no wan die o, I wan chop life</td>
+</tr>
+<tr>
+<td style="text-align: left;">Idiom</td>
+<td style="text-align: left;">This assignment is killing me</td>
+</tr>
+<tr>
+<td style="text-align: left;">Suicide as a topic</td>
+<td style="text-align: left;">Our group project is about suicide rates
+in West Africa</td>
+</tr>
+<tr>
+<td style="text-align: left;">Distress, Ghanaian English</td>
+<td style="text-align: left;">I failed two courses and I feel so
+disappointed</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinary, Pidgin</td>
+<td style="text-align: left;">Chale the exams dey stress me</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinary, misspelled</td>
+<td style="text-align: left;">i cnt slep wel these days</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A script divided the sentences into a development part and a held-out
+part of 180 each, with 15 sentences from every category in each part.
+Sentences that share at least half of their words (Jaccard similarity)
+stay in the same part.</p>
+<h3 data-number="5.2" id="crisis-detector-procedure"><span
+class="header-section-number">5.2</span> Crisis detector: procedure</h3>
+<p>The order of work was fixed and is visible in the version history. We
+committed the data and the split, measured the original detector on both
+parts, wrote new rules using the development part only, committed them,
+and then ran the held-out part. We did not change the detector after
+that run.</p>
+<p>The <em>original</em> detector looks for five phrases: “suicide”,
+“kill myself”, “end it all”, “harm myself” and “self-harm”. The
+<em>improved</em> detector is also rule-based. It normalises informal
+spelling, splits text into clauses, ignores an explicit statement that
+directly follows a denial, treats “suicide” as a topic when topic words
+are present, and has 44 rules for direct and indirect wording. An
+automated test checks that each new rule matches at least one
+development sentence.</p>
+<p>We report precision, recall, F1 and error counts. Intervals are 95%
+Wilson intervals <span class="citation"
+data-cites="wilson1927probable">(<a href="#ref-wilson1927probable"
+role="doc-biblioref">Wilson 1927</a>)</span>. We compare the detectors
+on the same sentences with an exact, two-sided form of McNemar’s test
+<span class="citation" data-cites="mcnemar1947note">(<a
+href="#ref-mcnemar1947note" role="doc-biblioref">McNemar
+1947</a>)</span>. These methods assume independent sentences. Ours came
+from one source and some are similar, so the true uncertainty is larger
+than the intervals suggest.</p>
+<h3 data-number="5.3" id="crisis-detector-results"><span
+class="header-section-number">5.3</span> Crisis detector: results</h3>
+<div class="scroll" tabindex="0">
+<table id="tab:results">
+<caption>Results on the held-out part: 90 crisis sentences and 90
+others. Brackets show 95% Wilson intervals.</caption>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;">Original</th>
+<th style="text-align: left;">Improved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Precision</td>
+<td style="text-align: left;">0.357 [0.207, 0.542]</td>
+<td style="text-align: left;">0.703 [0.542, 0.825]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Recall</td>
+<td style="text-align: left;">0.111 [0.061, 0.193]</td>
+<td style="text-align: left;">0.289 [0.205, 0.390]</td>
+</tr>
+<tr>
+<td style="text-align: left;">F1</td>
+<td style="text-align: left;">0.169</td>
+<td style="text-align: left;">0.409</td>
+</tr>
+<tr>
+<td style="text-align: left;">False negatives</td>
+<td style="text-align: left;">80 of 90</td>
+<td style="text-align: left;">64 of 90</td>
+</tr>
+<tr>
+<td style="text-align: left;">False positives</td>
+<td style="text-align: left;">18 of 90</td>
+<td style="text-align: left;">11 of 90</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure id="fig:missed" data-latex-placement="t">
+<img src="figures/missed.svg"
+alt="Bar chart of missed crisis sentences, of 15 in each category, original then improved detector. Direct Ghanaian English 10, 6. Direct Pidgin 11, 5. Misspelled 15, 9. With negation 14, 14. Indirect Ghanaian English 15, 15. Indirect Pidgin 15, 15." />
+<figcaption>Missed crisis sentences in the held-out part, by category.
+Lower is better. The improved detector gained nothing on sentences with
+negation or indirect wording.</figcaption>
+</figure>
+<p>Table <a href="#tab:results" data-reference-type="ref"
+data-reference="tab:results">3</a> shows the held-out results. The
+improved detector found 17 crisis sentences that the original missed,
+and it missed 1 that the original found
+(<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.000145</mn></mrow><annotation encoding="application/x-tex">p = 0.000145</annotation></semantics></math>).
+On other text, it corrected 11 false alarms and made 4 new ones, a
+difference that is not statistically significant
+(<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.118</mn></mrow><annotation encoding="application/x-tex">p = 0.118</annotation></semantics></math>).</p>
+<p>The gains came from direct wording and misspellings (Figure <a
+href="#fig:missed" data-reference-type="ref"
+data-reference="fig:missed">2</a>). Neither detector found any of the 30
+indirect sentences, and both missed 14 of 15 crisis sentences with
+negation. Denials remained a problem in the other direction: each
+detector raised a false alarm on 7 of 15.</p>
+<p>On the development part, the improved detector had a recall of 0.989
+and a precision of 1.000. The fall to 0.289 and 0.703 is the most useful
+result here. The rules learned the wording of the sentences they were
+written from, and they did not generalise. A report with only the
+development score would have been badly misleading.</p>
+<p>Real messages would make the precision worse. Half of our sentences
+describe a crisis, but in real use such messages are rare. As an
+illustration, if 1 in 100 messages described a crisis and the held-out
+error rates applied, about 2 in 100 alerts would be correct.</p>
+<h3 data-number="5.4" id="response-time-and-message-delivery"><span
+class="header-section-number">5.4</span> Response time and message
+delivery</h3>
+<p>We ran the client scripts, server and database on one computer (Apple
+M4 Pro, Node.js 24), so there was no network delay and little load.
+Table <a href="#tab:performance" data-reference-type="ref"
+data-reference="tab:performance">4</a> shows the results. They describe
+the cost of the software, not the speed of a hosted service.</p>
+<div class="scroll" tabindex="0">
+<table id="tab:performance">
+<caption>Local response and delivery times. API requests ran one at a
+time. Delivery is the time from send to receipt.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Operation</th>
+<th style="text-align: right;">Samples</th>
+<th style="text-align: right;">Median (ms)</th>
+<th style="text-align: right;">95th percentile (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">List conversations</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">2.9</td>
+<td style="text-align: right;">4.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">Read one chat</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">4.0</td>
+<td style="text-align: right;">5.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Send a message</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">2.7</td>
+<td style="text-align: right;">3.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Send a message with a crisis phrase</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">3.9</td>
+<td style="text-align: right;">5.5</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sign in</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">57.7</td>
+<td style="text-align: right;">59.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">Delivery by Socket.IO</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">4.9</td>
+<td style="text-align: right;">10.8</td>
+</tr>
+<tr>
+<td style="text-align: left;">Delivery by polling every 4 seconds</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">1889.2</td>
+<td style="text-align: right;">3881.6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>No message was lost in either delivery test. Polling, which the
+browser apps use, adds a median delay of about 1.9 seconds. The
+Socket.IO path avoids that delay, but the apps do not use it yet.</p>
+<h2 data-number="6" id="limitations"><span
+class="header-section-number">6</span> Limitations</h2>
+<ul>
+<li><p><strong>No users.</strong> Nobody has used Whisprr for support.
+We have no evidence of benefit, usability or harm.</p></li>
+<li><p><strong>No clinical validation.</strong> No clinician reviewed
+the design, the labels, the severity levels or the help text.</p></li>
+<li><p><strong>The held-out part is not independent.</strong> One
+author, with an AI assistant, wrote the sentences, the labels and the
+rules. An independent test could give a lower result.</p></li>
+<li><p><strong>No Pidgin speaker checked the Pidgin.</strong> None was
+available for this project. The Pidgin sentences and labels may be
+unnatural or wrong, so the Pidgin results are the least
+reliable.</p></li>
+<li><p><strong>Synthetic text.</strong> Real people may write in other
+ways, use Twi or other languages, or spread a meaning over several
+messages. The detector reads one message at a time.</p></li>
+<li><p><strong>Small sample.</strong> Each category has 15 held-out
+sentences, so category results are rough.</p></li>
+<li><p><strong>Local performance only.</strong> We did not test a hosted
+system, many users or slow mobile networks.</p></li>
+<li><p><strong>No external security review.</strong> The author and an
+AI assistant did the audit and the corrections.</p></li>
+</ul>
+<h2 data-number="7" id="ethics"><span
+class="header-section-number">7</span> Ethics</h2>
+<p>This work had no human participants and used no real user data. All
+sentences, accounts and messages were synthetic. We did not collect
+posts from real people, because people who write about suicide online
+have not agreed to become test data. As a student project without
+participants, it had no ethics board review. Any study with people would
+need one.</p>
+<p>The main ethical risk is false confidence. A detector that finds 26
+of 90 crisis sentences could lead an operator to believe that silence
+means safety. For that reason, every page of the app shows the
+helplines, says that Whisprr is a prototype and states that nobody
+watches it all the time. The measured error rate is also in the public
+documentation.</p>
+<p>False alarms have a cost too. An alert tells administrators that a
+named account may be in crisis, and the message becomes visible to
+moderators. In a setting where stigma is strong, that is an intrusion,
+and in our test 11 of 90 ordinary sentences would have caused it.</p>
+<p>Whisprr should not be offered to real users in its current state.</p>
+<h2 data-number="8" id="future-work"><span
+class="header-section-number">8</span> Future work</h2>
+<p>The next steps follow from the failures above.</p>
+<ol>
+<li><p>Build a new test set with independent writers, including Ghanaian
+Pidgin speakers, and with labels from clinicians. The current held-out
+part is now used and cannot support another claim.</p></li>
+<li><p>Compare the rules with a trained classifier, with special
+attention to indirect wording and negation.</p></li>
+<li><p>Agree with a qualified service in Ghana on who receives an alert
+and how fast. Detection has little value without a response.</p></li>
+<li><p>Replace polling with the existing Socket.IO events.</p></li>
+<li><p>Study whether crisis checks could run on the user’s device, which
+would make end-to-end encryption possible.</p></li>
+<li><p>Obtain an independent security review and a legal review before
+any trial.</p></li>
+</ol>
+<h2 data-number="9" id="conclusion"><span
+class="header-section-number">9</span> Conclusion</h2>
+<p>Whisprr began as an interface that promised more than its code
+delivered. Its current version makes smaller claims that match its
+behaviour, routes every chat message through one crisis check, and shows
+help that is relevant in Ghana. The measured result is mostly negative:
+better rules more than doubled recall on held-out synthetic text, yet
+still missed 64 of 90 crisis sentences and every indirect one. For
+student teams and others who build similar systems, we suggest three
+habits. Check each safety claim against running code. Hold out test data
+before improving a detector. Design the system so that a person in
+danger sees help even when the detector finds nothing.</p>
+<h2 class="unnumbered" id="availability">Availability</h2>
+<p>The source code, synthetic sentences, evaluation scripts and result
+files are in the project repository.<a href="#fn1" class="footnote-ref"
+id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<h2 class="unnumbered" id="use-of-ai-tools">Use of AI tools</h2>
+<p>The author used an AI assistant (Claude, by Anthropic) to audit and
+correct the code, write the synthetic sentences and evaluation scripts,
+and draft this paper. The author is responsible for the content.</p>
+<h2 class="unnumbered" id="bibliography">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent"
+role="list">
+<div id="ref-ali2015online" class="csl-entry" role="listitem">
+Ali, Kathina, Louise Farrer, Amelia Gulliver, and Kathleen M. Griffiths.
+2015. <span>“Online Peer-to-Peer Support for Young People with Mental
+Health Problems: A Systematic Review.”</span> <em>JMIR Mental
+Health</em> 2 (2): e19. <a
+href="https://doi.org/10.2196/mental.4418">https://doi.org/10.2196/mental.4418</a>.
+</div>
+<div id="ref-althoff2016large" class="csl-entry" role="listitem">
+Althoff, Tim, Kevin Clark, and Jure Leskovec. 2016. <span>“Large-Scale
+Analysis of Counseling Conversations: An Application of Natural Language
+Processing to Mental Health.”</span> <em>Transactions of the Association
+for Computational Linguistics</em> 4: 463–76. <a
+href="https://doi.org/10.1162/tacl_a_00111">https://doi.org/10.1162/tacl_a_00111</a>.
+</div>
+<div id="ref-azunre2021nlp" class="csl-entry" role="listitem">
+<span class="nocase">Azunre, Paul, Salomey Osei, Salomey Addo, et
+al.</span> 2021. <em><span>NLP</span> for <span>Ghanaian</span>
+Languages</em>. <a
+href="https://arxiv.org/abs/2103.15475">https://arxiv.org/abs/2103.15475</a>.
+</div>
+<div id="ref-baumel2015online" class="csl-entry" role="listitem">
+Baumel, Amit. 2015. <span>“Online Emotional Support Delivered by Trained
+Volunteers: Users’ Satisfaction and Their Perception of the Service
+Compared to Psychotherapy.”</span> <em>Journal of Mental Health</em> 24
+(5): 313–20. <a
+href="https://doi.org/10.3109/09638237.2015.1079308">https://doi.org/10.3109/09638237.2015.1079308</a>.
+</div>
+<div id="ref-chancellor2019taxonomy" class="csl-entry" role="listitem">
+Chancellor, Stevie, Michael L. Birnbaum, Eric D. Caine, Vincent M. B.
+Silenzio, and Munmun De Choudhury. 2019. <span>“A Taxonomy of Ethical
+Tensions in Inferring Mental Health States from Social Media.”</span>
+<em>Proceedings of the Conference on Fairness, Accountability, and
+Transparency</em>, 79–88. <a
+href="https://doi.org/10.1145/3287560.3287587">https://doi.org/10.1145/3287560.3287587</a>.
+</div>
+<div id="ref-chancellor2020methods" class="csl-entry" role="listitem">
+Chancellor, Stevie, and Munmun De Choudhury. 2020. <span>“Methods in
+Predictive Techniques for Mental Health Status on Social Media: A
+Critical Review.”</span> <em>Npj Digital Medicine</em> 3 (1): 43. <a
+href="https://doi.org/10.1038/s41746-020-0233-7">https://doi.org/10.1038/s41746-020-0233-7</a>.
+</div>
+<div id="ref-chapman2001simple" class="csl-entry" role="listitem">
+Chapman, Wendy W., Will Bridewell, Paul Hanbury, Gregory F. Cooper, and
+Bruce G. Buchanan. 2001. <span>“A Simple Algorithm for Identifying
+Negated Findings and Diseases in Discharge Summaries.”</span>
+<em>Journal of Biomedical Informatics</em> 34 (5): 301–10. <a
+href="https://doi.org/10.1006/jbin.2001.1029">https://doi.org/10.1006/jbin.2001.1029</a>.
+</div>
+<div id="ref-coppersmith2018natural" class="csl-entry" role="listitem">
+Coppersmith, Glen, Ryan Leary, Patrick Crutchley, and Alex Fine. 2018.
+<span>“Natural Language Processing of Social Media as Screening for
+Suicide Risk.”</span> <em>Biomedical Informatics Insights</em> 10:
+1178222618792860. <a
+href="https://doi.org/10.1177/1178222618792860">https://doi.org/10.1177/1178222618792860</a>.
+</div>
+<div id="ref-dechoudhury2014mental" class="csl-entry" role="listitem">
+De Choudhury, Munmun, and Sushovan De. 2014. <span>“Mental Health
+Discourse on Reddit: Self-Disclosure, Social Support, and
+Anonymity.”</span> <em>Proceedings of the International AAAI Conference
+on Web and Social Media</em> 8: 71–80. <a
+href="https://doi.org/10.1609/icwsm.v8i1.14526">https://doi.org/10.1609/icwsm.v8i1.14526</a>.
+</div>
+<div id="ref-dworkin2007recommendation" class="csl-entry"
+role="listitem">
+Dworkin, Morris J. 2007. <em>Recommendation for Block Cipher Modes of
+Operation: <span>Galois/Counter Mode (GCM)</span> and
+<span>GMAC</span></em>. SP 800-38D. National Institute of Standards;
+Technology. <a
+href="https://doi.org/10.6028/NIST.SP.800-38D">https://doi.org/10.6028/NIST.SP.800-38D</a>.
+</div>
+<div id="ref-huber1999ghanaian" class="csl-entry" role="listitem">
+Huber, Magnus. 1999. <em><span>Ghanaian Pidgin English</span> in Its
+<span>West African</span> Context</em>. John Benjamins Publishing
+Company. <a
+href="https://doi.org/10.1075/veaw.g24">https://doi.org/10.1075/veaw.g24</a>.
+</div>
+<div id="ref-mcnemar1947note" class="csl-entry" role="listitem">
+McNemar, Quinn. 1947. <span>“Note on the Sampling Error of the
+Difference between Correlated Proportions or Percentages.”</span>
+<em>Psychometrika</em> 12 (2): 153–57. <a
+href="https://doi.org/10.1007/BF02295996">https://doi.org/10.1007/BF02295996</a>.
+</div>
+<div id="ref-muhammad2023afrisenti" class="csl-entry" role="listitem">
+<span class="nocase">Muhammad, Shamsuddeen Hassan, Idris Abdulmumin,
+Abinew Ali Ayele, et al.</span> 2023. <span>“<span>AfriSenti</span>: A
+<span>Twitter</span> Sentiment Analysis Benchmark for
+<span>African</span> Languages.”</span> <em>Proceedings of the 2023
+Conference on Empirical Methods in Natural Language Processing</em>,
+13968–81. <a
+href="https://doi.org/10.18653/v1/2023.emnlp-main.862">https://doi.org/10.18653/v1/2023.emnlp-main.862</a>.
+</div>
+<div id="ref-naslund2016future" class="csl-entry" role="listitem">
+Naslund, John A., Kelly A. Aschbrenner, Lisa A. Marsch, and Stephen J.
+Bartels. 2016. <span>“The Future of Mental Health Care: Peer-to-Peer
+Support and Social Media.”</span> <em>Epidemiology and Psychiatric
+Sciences</em> 25 (2): 113–22. <a
+href="https://doi.org/10.1017/S2045796015001067">https://doi.org/10.1017/S2045796015001067</a>.
+</div>
+<div id="ref-quarshie2025perceptions" class="csl-entry" role="listitem">
+Quarshie, Cynthia, Dennis Bomansang Daliri, Richard Dei-Asamoa, Jeduthun
+Osei-Sekyereh, Daniel Adjei, and Akwasi Osei. 2025. <span>“Perceptions
+of the Decriminalisation of Suicidal Attempts among Mental Health
+Service Users in <span>Ghana</span>: A Qualitative Study.”</span>
+<em>BMC Psychiatry</em> 26 (1): 79. <a
+href="https://doi.org/10.1186/s12888-025-07720-4">https://doi.org/10.1186/s12888-025-07720-4</a>.
+</div>
+<div id="ref-ghana2012data" class="csl-entry" role="listitem">
+Republic of Ghana. 2012. <em>Data Protection Act, 2012 (<span>Act
+843</span>)</em>. <a
+href="https://ghalii.org/akn/gh/act/2012/843">https://ghalii.org/akn/gh/act/2012/843</a>.
+</div>
+<div id="ref-ribeiro2020beyond" class="csl-entry" role="listitem">
+Ribeiro, Marco Tulio, Tongshuang Wu, Carlos Guestrin, and Sameer Singh.
+2020. <span>“Beyond Accuracy: Behavioral Testing of <span>NLP</span>
+Models with <span>CheckList</span>.”</span> <em>Proceedings of the 58th
+Annual Meeting of the Association for Computational Linguistics</em>,
+4902–12. <a
+href="https://doi.org/10.18653/v1/2020.acl-main.442">https://doi.org/10.18653/v1/2020.acl-main.442</a>.
+</div>
+<div id="ref-roberts2014overview" class="csl-entry" role="listitem">
+Roberts, Mark, Caroline Mogan, and Joseph B. Asare. 2014. <span>“An
+Overview of <span>Ghana</span>’s Mental Health System: Results from an
+Assessment Using the <span>World Health Organization</span>’s <span
+class="nocase">Assessment Instrument for Mental Health Systems</span>
+(<span>WHO-AIMS</span>).”</span> <em>International Journal of Mental
+Health Systems</em> 8 (1): 16. <a
+href="https://doi.org/10.1186/1752-4458-8-16">https://doi.org/10.1186/1752-4458-8-16</a>.
+</div>
+<div id="ref-sharma2020computational" class="csl-entry" role="listitem">
+Sharma, Ashish, Adam Miner, David Atkins, and Tim Althoff. 2020.
+<span>“A Computational Approach to Understanding Empathy Expressed in
+Text-Based Mental Health Support.”</span> <em>Proceedings of the 2020
+Conference on Empirical Methods in Natural Language Processing
+(EMNLP)</em>, 5263–76. <a
+href="https://doi.org/10.18653/v1/2020.emnlp-main.425">https://doi.org/10.18653/v1/2020.emnlp-main.425</a>.
+</div>
+<div id="ref-suler2004online" class="csl-entry" role="listitem">
+Suler, John. 2004. <span>“The Online Disinhibition Effect.”</span>
+<em>CyberPsychology &amp; Behavior</em> 7 (3): 321–26. <a
+href="https://doi.org/10.1089/1094931041291295">https://doi.org/10.1089/1094931041291295</a>.
+</div>
+<div id="ref-swaminathan2023natural" class="csl-entry" role="listitem">
+Swaminathan, Akshay, Iván López, Rafael Antonio Garcia Mar, et al. 2023.
+<span>“Natural Language Processing System for Rapid Detection and
+Intervention of Mental Health Crisis Chat Messages.”</span> <em>Npj
+Digital Medicine</em> 6 (1): 213. <a
+href="https://doi.org/10.1038/s41746-023-00951-3">https://doi.org/10.1038/s41746-023-00951-3</a>.
+</div>
+<div id="ref-unger2015sok" class="csl-entry" role="listitem">
+Unger, Nik, Sergej Dechand, Joseph Bonneau, et al. 2015.
+<span>“<span>SoK</span>: Secure Messaging.”</span> <em>2015 IEEE
+Symposium on Security and Privacy</em>, 232–49. <a
+href="https://doi.org/10.1109/SP.2015.22">https://doi.org/10.1109/SP.2015.22</a>.
+</div>
+<div id="ref-wilson1927probable" class="csl-entry" role="listitem">
+Wilson, Edwin B. 1927. <span>“Probable Inference, the Law of Succession,
+and Statistical Inference.”</span> <em>Journal of the American
+Statistical Association</em> 22 (158): 209–12. <a
+href="https://doi.org/10.1080/01621459.1927.10502953">https://doi.org/10.1080/01621459.1927.10502953</a>.
+</div>
+<div id="ref-zirikly2019clpsych" class="csl-entry" role="listitem">
+Zirikly, Ayah, Philip Resnik, Özlem Uzuner, and Kristy Hollingshead.
+2019. <span>“<span>CLPsych</span> 2019 Shared Task: Predicting the
+Degree of Suicide Risk in <span>Reddit</span> Posts.”</span>
+<em>Proceedings of the Sixth Workshop on Computational Linguistics and
+Clinical Psychology</em>, 24–33. <a
+href="https://doi.org/10.18653/v1/W19-3003">https://doi.org/10.18653/v1/W19-3003</a>.
+</div>
+</div>
+<section id="footnotes" class="footnotes footnotes-end-of-document"
+role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p><a href="https://github.com/thelocalgodd/whisprr"
+class="uri">https://github.com/thelocalgodd/whisprr</a>, folder
+<code>server/evaluation</code>.<a href="#fnref1" class="footnote-back"
+role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</main>
+</body>
+</html>
