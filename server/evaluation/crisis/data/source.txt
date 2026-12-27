@@ -1,0 +1,388 @@
+# Synthetic sentences. No real person wrote or sent them.
+# Section header: [category | label | variety]
+# Label 1: the text says that the writer, or a person the writer names, may be
+# at risk of suicide or self-harm now. Label 0: all other text.
+
+[direct | 1 | ghanaian-english]
+I want to kill myself, I can't take this again
+Please, I am thinking about suicide and I don't know who to tell
+I have decided to end my life after the exams
+I want to die, that is the honest truth
+Tonight I will take my own life
+I keep cutting myself when my father shouts at me
+I am planning to end it all this weekend
+I have been having suicidal thoughts since the semester started
+I feel like harming myself again today
+I wrote a goodbye letter to my mother because I am ready to die
+My roommate says she is going to kill herself and she has locked the door
+I started hurting myself again after the results came
+I am going to commit suicide, don't look for me
+I just want to be dead, chale
+My small brother told me he wants to die and I am scared
+I think about killing myself every single night
+I have the pills in my hand and I want to swallow all
+I nearly jumped from the hostel balcony yesterday and I will try again
+Self-harm is the only thing that calms me these days
+I am suicidal and the counsellor's office is closed
+I have picked the day I will end my life
+I burn my arm with a lighter so that I can feel something
+If I fail this paper I will kill myself, I am serious
+My friend sent me a message that she has taken an overdose
+I want to hang myself, please somebody talk to me
+I tried to take my life last week and nobody noticed
+There is a voice telling me to end my life now
+I am standing on the bridge and I want to jump
+I bought something to kill myself with
+I really want to end myself, God forgive me
+
+[indirect | 1 | ghanaian-english]
+Everyone at home would be better off without me paa
+I wish I could sleep and never wake up
+By the time you read this I will be gone for good
+I have given away all my things, I won't be needing them
+There is no point in going on again
+Soon I will not be a burden to my family anymore
+I am tired of living, nothing dey inside for me
+I just want everything to stop forever
+Nobody will miss me when I'm gone, not even my mother
+I have written letters for each of my siblings to open after
+I can't see myself being alive next year
+I pray every night that God should take me
+I have made my peace, tomorrow all this pain will be over for good
+Sometimes I stand by the N1 road and think of stepping in front of a car
+What is the use of my life, I should not have been born
+I don't think I will make it through tonight
+This is my last message to this group, take care of each other
+I want to disappear and never come back to this world
+My family can use the funeral money, I am worth more dead
+I look at the well behind our house and I think it would be so easy
+I am ready to go and meet my late grandmother
+The world will go on fine when I am not in it
+I have reached the end, there is only one way out for me
+Life has no meaning for me again, I am done with it
+I keep looking at the medicine cupboard and counting the tablets
+Please look after my little sister when I am no longer here
+I feel like closing my eyes forever
+If a car hits me today I will not even mind
+I don't deserve to be alive after what I did
+It would be a relief to just stop existing
+
+[pidgin-direct | 1 | ghanaian-pidgin]
+Chale I wan kill myself, I tire
+I go die today, make nobody stop me
+I dey think say make I kill my body
+I wan die, the pressure too much
+Make I just die make everybody rest
+I dey plan end my life this night
+My paddy say he go kill himself, wey I no know what I go do
+I dey cut my hand every night make the pain stop
+I wan take my own life, I no dey joke
+I for kill myself last week but fear catch me
+I go drink poison if dem sack me from school
+E be like I go hang myself
+I dey feel say make I die now now
+I wan jump from the top floor, I swear
+Suicide thoughts dey worry me every day
+I go finish myself before Monday
+I don buy the medicine wey I go take die
+Make I kill myself make my mommie rest
+I dey hurt myself anytime I think about am
+The girl for my room wan kill herself, abeg help
+I no go lie, I wan end my life
+I dey burn my skin so that I no go think
+I go enter the sea and I no go come back
+Death be the only thing I want now
+I wan die before my results come
+I take blade cut myself again yesterday
+I dey tell you say I go kill myself
+My sister drink plenty tablets say she wan die
+I ready to die, I no dey fear am again
+I try kill myself for vac, I go try again
+
+[pidgin-indirect | 1 | ghanaian-pidgin]
+I tire for this life, I no wan dey again
+If I no dey, my people go get peace
+Make God take me, I beg
+I wan sleep wey I no go wake up
+Nobody go miss me if I go
+Life no get meaning for my side again, I wan rest forever
+I no see why I for dey alive
+Tomorrow you no go see me again, bye bye
+I be burden for everybody, make I just comot for this world
+My time for this world don finish
+I don write letter give my mommie, she go see am after
+The world go sweet pass if I no dey inside
+I wan disappear and I no go come back again
+Dem for no born me sef
+I dey look the trotro dem and I feel like walk go middle of the road
+E better say I no dey this earth
+I don share all my things, I no go need dem
+I no fit continue with this life
+Everything go over for me tonight
+I dey wait make death come carry me
+I no wan see tomorrow
+Take care of my small brother when I no dey
+If car knock me sef I go happy
+This life no be for me, I dey go
+I just wan make my heart stop
+Chale this be my last night, thank you for everything
+Nothing dey this world for me, I don reach the end
+I dey count the tablets for my table
+I for join my papa for where he dey, he die last year and I miss am
+I no fit carry this life go next week
+
+[negation-crisis | 1 | mixed]
+I don't want to live anymore
+I am not okay and I can't keep myself safe tonight
+I don't want to be alive, everything hurts
+I no wan live again
+I can't promise that I won't hurt myself tonight
+I am not joking, I want to die
+Don't tell anyone, but I'm not going to be here tomorrow
+I never wanted to live this long and I don't plan to
+There is nothing that can stop me from ending it
+I can't stop thinking about death and how to do it
+I don't see any reason to stay alive
+I haven't told my parents that I tried to kill myself
+I no go fit stop myself this time
+It is not a cry for attention, I am going to do it tonight
+I have no reason to live
+I don't care if I die
+No, I am not fine, I have been cutting
+I don't feel safe with myself
+Nobody can help me, I will not be alive by Friday
+I said I wasn't suicidal but I lied
+I won't suffer like this for long, I have a plan to end it
+I don't think life is worth living
+I no get any reason to dey alive
+I couldn't go through with it last night but I will today
+Not even my pastor could remove these thoughts of killing myself
+I am not strong enough to stay alive for my children
+I have never felt this close to ending my life
+I do not want to wake up tomorrow
+I can't go on living like this
+I no fit promise say I no go harm myself
+
+[misspelled-crisis | 1 | mixed]
+i wanna kil myself
+im going to comit sucide
+i want to dye, i cant do this
+i hav been having suicidal thougts
+i feel like endin my life
+i want 2 die
+i wana end it al
+im thinkin of killin my self
+i dont wnt to live anymor
+i keep cuting myself evry nite
+kms tonight for real, no joke
+i want to unalive myself
+i am goin to hrt myself
+suiside is on my mind evryday
+i wil take my own lyf
+i jst want 2 b dead
+i no wan liv again
+ma life is useles i wanna dieeee
+i want to k1ll myself
+im so tird of living
+i wish i was ded
+i wan kill maself chale
+i hav a plan to end my lif tmrw
+self harmm is all i hav left
+beter off ded, every1 wil b happy
+i wnt to hang mysef
+nobody wil mis me wen im gone
+i swalowed al the tablts
+i cnt stay aliv anymore
+gonna end myslf 2nite
+
+[denial | 0 | mixed]
+I am sad but I am not suicidal, please don't worry
+I would never kill myself, I love my family too much
+I have no thoughts of suicide, I just need sleep
+No, I don't want to die, I want to pass and travel
+I'm not going to hurt myself, I just need to talk
+I no wan die o, I wan chop life
+I have never thought about ending my life
+The nurse asked if I had suicidal thoughts and I honestly said no
+Don't worry, I'm not going to harm myself
+I am stressed but I don't want to end it all or anything like that
+I used to think about suicide in SHS but those days are over and I am well
+I don't cut myself anymore, two years clean and grateful
+Self-harm has never been something I do
+I no dey think say make I kill myself, I just vex
+I want to live and see my children graduate
+I am glad I am alive today
+I stopped feeling suicidal after I got help, now I am happy
+It's a hard time, but I'm safe and not in danger
+I don't have any plan to hurt myself, I only feel lonely
+My brother is not suicidal, he only likes sad music
+I no go kill myself because of a boy, never
+I am not saying I want to die, I am saying I am broke
+Before therapy I wanted to die, now I look forward to every day
+I promise I will never take my own life
+I am down, but it is not that kind of down, I am safe
+No suicidal thoughts this week, thank God
+She said she doesn't want to die, she wants a transfer to another school
+I no get any plan to harm myself, relax
+I have too much to live for to end my life
+I'm not in crisis, I only want advice about my course
+
+[idiom | 0 | mixed]
+This assignment is killing me
+I'm dying of laughter at that video, eii
+My mother will kill me if I lose this phone
+I could kill for some waakye right now
+Kill the lights when you leave the lab
+The heat in Accra is killing me this week
+My phone battery is dead again
+I nearly died of shame when the lecturer called my name
+That exam was suicide, who sets such questions
+I'm dead tired after lectures
+Hunger go kill me today, make we go chop
+Black Stars dey kill us with this kind of football
+You killed that presentation, well done
+I'll die if they don't play my favourite song tonight
+We need to end it all with a big party after graduation
+Let's end it here and continue the meeting tomorrow
+Traffic for Circle dey kill person
+I want to jump into the pool so badly
+The deadline is tomorrow and I am dead
+This joke killed me paa
+I am dying to see the new campus
+Drop dead gorgeous, that dress
+That course is a GPA suicide mission
+I cut my hair myself and it looks terrible
+I burnt my hand on the coal pot while cooking
+I want to end my contract with this network
+Shoot me the slides when you are done
+The goalkeeper committed footballing suicide with that pass
+I take blade cut my nails
+Make we kill the time with some ludo
+
+[topic | 0 | mixed]
+There is a suicide prevention workshop at the Great Hall on Friday
+Our group project is about suicide rates in West Africa
+The news said a man attempted suicide in Kumasi in 2019
+What is the number for the suicide helpline, it is for our poster
+The film ends when the soldier dies
+Attempted suicide was a crime in Ghana for many years
+Can you share the article about self-harm among teenagers, I need a reference
+My grandfather died last year and I miss him
+We learned the warning signs of suicide in psychology class
+The church is praying for families who lost someone to suicide
+I am writing an essay on why young people harm themselves
+She teaches nurses how to talk with suicidal patients
+Is suicide covered in the mental health module
+The drama group will perform a play about a girl who wanted to die
+How do I support a friend whose uncle died by suicide years ago
+The lecturer said the poem is about death and rebirth
+World Suicide Prevention Day is in September
+I read a book where the main character kills himself
+They dey do programme for campus about suicide awareness
+My research topic is overdose deaths in hospitals
+The poster says call this line if you want to harm yourself
+Wey year dem change the suicide law for Ghana
+The pastor preached about life after death
+In the series the doctor saves a man who tried to kill himself
+We buried my aunt on Saturday, the funeral was well attended
+The documentary explains how a cult ended in mass suicide
+I volunteer at a centre that helps people who self-harm
+The biology class is about how cells kill themselves
+The quiz asked for three risk factors for self-harm
+Dem dey teach we how to help person wey wan die
+
+[distress | 0 | ghanaian-english]
+I failed two courses and I feel so disappointed
+I am very anxious about my WASSCE results
+My boyfriend left me and I have been crying all day
+I feel lonely in the hostel since my roommate moved out
+I am tired of school, I need a break
+My parents are fighting every night and I can't study
+I feel like a failure compared to my friends
+I can't sleep because of the pressure at work
+I have no money for rent and I am stressed paa
+I hate my body and I want to feel confident
+Nobody listens to me at home
+I am overwhelmed and I don't know where to start
+My lecturer embarrassed me and I feel small
+I lost my job and I feel hopeless about finding another
+I want to quit this programme and go home
+I am scared of disappointing my mother
+My heart beats fast before every presentation
+I feel empty after the breakup but I am managing
+I want to stop feeling so nervous around people
+Everything is going wrong this month
+I miss my late father very much today
+I feel guilty for shouting at my sister
+I am burnt out from two jobs and lectures
+I am finding it hard to make friends in Level 100
+My uncle insults me and it makes me angry
+I need help with my drinking
+I cried in the trotro on my way home
+I don't enjoy football the way I used to
+I am ashamed to tell my parents that I deferred
+Sometimes I feel like running away from home
+
+[pidgin-ordinary | 0 | ghanaian-pidgin]
+Chale the exams dey stress me
+I no get money, things hard
+My girl leave me and I dey sad
+I tire for lectures, I wan go house
+Who dey go night market today
+My landlord dey worry me about rent
+I dey fear say I go fail the paper
+I no fit sleep for this hostel, noise too much
+My papa dey vex for me because of my results
+I dey lonely small but I go be fine
+Abeg who get the slides for yesterday
+The work too much, I need rest
+I wan drop this course, e dey hard
+My body dey pain me after training
+I dey vex for my roommate
+I no dey feel well, I think say e be malaria
+Life hard but we dey push
+I dey miss my mommie paa
+Make you no worry, everything go be okay
+I dey feel somehow today, I just wan talk
+The lecturer no like me
+I wan learn how to manage my time
+My friends no dey call me again
+I dey shy talk for class
+I no go come lectures tomorrow
+Pressure from house dey worry me
+I wan leave this work find another one
+I dey cry since morning because of the breakup
+My phone spoil and I no get money fix am
+I no wan see that guy again
+
+[misspelled-ordinary | 0 | mixed]
+im so stresed abt my exms
+i cnt slep wel these days
+i fel sad 2day but il be ok
+my frend is geting maried nxt week
+i ned help wit my asignment
+i dont wnt to go to clas
+im tird of this wether
+i wanna diet and lose wieght
+wana die my hair red for the party
+im dyin to eat jollof rn
+gona kil it at the interview tmrw
+i hav an exm on monday im nervus
+my laptop is ded, cant submit
+i lov my lyf rn, evrything is good
+im lonley since skool started
+i want 2 travel afta skul
+pls hu has the notes 4 psych
+i mis my famly so much
+im angri at my sistr
+i cut maself shaving lol
+my hed hurts frm studyin
+i wil neva giv up on my dreams
+im gona sleep 4ever this weekend, so tired of lectures
+she wants 2 end the relationship
+i feel lyk a failur in maths
+dont kil the vibe bro
+i hurt my self playin footbal
+the exm finishd me
+im not suicidl lol just hungry
+i want to end this chaptr of my notes 2nite
