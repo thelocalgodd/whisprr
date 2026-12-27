@@ -16,10 +16,14 @@ const {
   sendGroupMessage,
   createGroupValidation,
 } = require("../controllers/groupController");
+const { authenticate, optionalAuth } = require("../middleware/auth");
+const { rateLimiters } = require("../middleware/security");
 
-router.post("/", createGroup);
+router.get("/", optionalAuth, getGroups);
 
-router.get("/", getGroups);
+router.use(authenticate);
+
+router.post("/", createGroupValidation, createGroup);
 
 router.get("/my-groups", getMyGroups);
 
@@ -39,6 +43,6 @@ router.post("/:groupId/schedule-session", scheduleSession);
 
 router.get("/:groupId/messages", getGroupMessages);
 
-router.post("/:groupId/messages", sendGroupMessage);
+router.post("/:groupId/messages", rateLimiters.message, sendGroupMessage);
 
 module.exports = router;
