@@ -1,12 +1,64 @@
 import {
-  Users,
-  MessageCircle,
-  Heart,
-  Lock,
-  Shield,
+  Bot,
   CheckCircle,
+  Heart,
+  Library,
+  Lock,
+  MessageCircle,
+  Users,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+
+const FEATURES = [
+  {
+    title: "Support Groups",
+    icon: Users,
+    text: "Join open groups by topic and talk with other members.",
+    points: ["Join or leave anytime", "Members can see your username"],
+  },
+  {
+    title: "Private Chats",
+    icon: MessageCircle,
+    text: "Start a one-to-one chat with a counselor whose account an administrator approved.",
+    points: [
+      "No identity or background checks",
+      "The server deletes messages after 30 days",
+    ],
+  },
+  {
+    title: "Crisis Information",
+    icon: Heart,
+    text: "See Ghana helpline numbers on each page. Leave an alert for the administrators.",
+    points: [
+      "Finds only a few fixed crisis phrases",
+      "Nobody watches alerts all the time",
+    ],
+  },
+  {
+    title: "Pseudonymous Accounts",
+    icon: Lock,
+    text: "Sign up with a username and a password. We do not ask for a name, email address or phone number.",
+    points: [
+      "Random username available",
+      "Your messages can still identify you",
+    ],
+  },
+  {
+    title: "Whisprr Bot",
+    icon: Bot,
+    text: "Chat with an automated program. The chat page tells you if it uses an outside AI service.",
+    points: ["Not a counselor", "Whisprr does not store the bot chat"],
+  },
+  {
+    title: "Resource Library",
+    icon: Library,
+    text: "Read articles and open tools about mental wellness.",
+    points: [
+      "An administrator approves shared resources",
+      "Not medical advice",
+    ],
+  },
+];
 
 export function Features() {
   return (
@@ -14,166 +66,37 @@ export function Features() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
-            Everything You Need for Anonymous Support
+            What the Prototype Does
           </h2>
           <p className="text-xl text-slate-600 max-w-3xl mx-auto">
-            Our platform combines the best of peer support with professional
-            counseling, all while maintaining your complete anonymity.
+            Each card shows a feature and its limits.
           </p>
         </div>
-
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-8">
-              <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center mb-6">
-                <Users className="w-6 h-6 text-emerald-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-3">
-                Group Forums
-              </h3>
-              <p className="text-slate-600 mb-4">
-                Join topic-based support groups like #Anxiety, #Relationships,
-                or #Depression. Connect with others who understand your journey.
-              </p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-emerald-600" />
-                  Counselor-moderated discussions
-                </li>
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-emerald-600" />
-                  Join or leave anytime
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-8">
-              <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-6">
-                <MessageCircle className="w-6 h-6 text-purple-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-3">
-                Private Counseling
-              </h3>
-              <p className="text-slate-600 mb-4">
-                One-on-one sessions with verified counselors. All conversations
-                are encrypted and automatically deleted after 30 days.
-              </p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-purple-600" />
-                  ID-verified professionals
-                </li>
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-purple-600" />
-                  Specialized expertise tags
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-8">
-              <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-6">
-                <Heart className="w-6 h-6 text-red-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-3">
-                Crisis Support
-              </h3>
-              <p className="text-slate-600 mb-4">
-                Advanced safety systems with crisis keyword detection and
-                instant access to professional hotlines when you need immediate
-                help.
-              </p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-red-600" />
-                  24/7 panic button access
-                </li>
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-red-600" />
-                  AI-powered safety monitoring
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-8">
-              <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center mb-6">
-                <Lock className="w-6 h-6 text-amber-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-3">
-                Complete Anonymity
-              </h3>
-              <p className="text-slate-600 mb-4">
-                System-generated usernames, no personal data stored. Your
-                identity remains completely private throughout your journey.
-              </p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-amber-600" />
-                  Zero personal identifiers
-                </li>
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-amber-600" />
-                  Pseudonym-based storage
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-8">
-              <div className="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center mb-6">
-                <Users className="w-6 h-6 text-teal-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-3">
-                Support Circles
-              </h3>
-              <p className="text-slate-600 mb-4">
-                Join small, counselor-led support groups with up to 15
-                participants. Scheduled sessions for deeper, ongoing support.
-              </p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-teal-600" />
-                  Professional facilitation
-                </li>
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-teal-600" />
-                  Intimate group settings
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="p-8">
-              <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center mb-6">
-                <Shield className="w-6 h-6 text-slate-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-slate-900 mb-3">
-                Resource Library
-              </h3>
-              <p className="text-slate-600 mb-4">
-                Access curated articles, exercises, and tools for mental
-                wellness. Export your session notes and track your progress
-                privately.
-              </p>
-              <ul className="space-y-2 text-sm text-slate-500">
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-slate-600" />
-                  Professional resources
-                </li>
-                <li className="flex items-center">
-                  <CheckCircle className="w-4 h-4 mr-2 text-slate-600" />
-                  Progress tracking tools
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
+          {FEATURES.map(({ title, icon: Icon, text, points }) => (
+            <Card key={title} className="border-0 shadow-lg">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center mb-6">
+                  <Icon className="w-6 h-6 text-emerald-600" aria-hidden />
+                </div>
+                <h3 className="text-xl font-semibold text-slate-900 mb-3">
+                  {title}
+                </h3>
+                <p className="text-slate-600 mb-4">{text}</p>
+                <ul className="space-y-2 text-sm text-slate-600">
+                  {points.map((point) => (
+                    <li key={point} className="flex items-center">
+                      <CheckCircle
+                        className="w-4 h-4 mr-2 shrink-0 text-emerald-600"
+                        aria-hidden
+                      />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
     </section>

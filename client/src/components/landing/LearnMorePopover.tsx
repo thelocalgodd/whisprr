@@ -22,9 +22,9 @@ export function LearnMorePopover() {
           <div className="space-y-2">
             <h4 className="font-medium leading-none">What is Whisprr?</h4>
             <p className="text-sm text-muted-foreground">
-              Whisprr is an anonymous peer support platform where you can
-              connect with verified counselors and supportive peers without
-              revealing your identity.
+              Whisprr is a student prototype for peer support under a
+              pseudonym. It is not a counselling or emergency service. Chats
+              are not end-to-end encrypted.
             </p>
           </div>
         </div>

@@ -7,8 +7,7 @@ export function HowItWorks() {
             Getting Started is Simple
           </h2>
           <p className="text-xl text-slate-600 max-w-3xl mx-auto">
-            Begin your journey to better mental health in just a few steps, with
-            complete privacy from day one.
+            You need only a username and a password.
           </p>
         </div>
 
@@ -18,11 +17,11 @@ export function HowItWorks() {
               <span className="text-2xl font-bold text-white">1</span>
             </div>
             <h3 className="text-xl font-semibold text-slate-900 mb-3">
-              Create Anonymous Profile
+              Create an Account
             </h3>
             <p className="text-slate-600">
-              Get a system-generated username like "User_5X2K9" and set your
-              password. No personal information required.
+              Use the random username button or write your own. Then set a
+              password. You cannot recover a lost password.
             </p>
           </div>
 
@@ -34,8 +33,8 @@ export function HowItWorks() {
               Choose Your Support
             </h3>
             <p className="text-slate-600">
-              Browse verified counselors, join topic-based groups, or start with
-              our resource library to find what works for you.
+              Select an approved counselor, join a group, or read the resource
+              library.
             </p>
           </div>
 
@@ -44,11 +43,11 @@ export function HowItWorks() {
               <span className="text-2xl font-bold text-white">3</span>
             </div>
             <h3 className="text-xl font-semibold text-slate-900 mb-3">
-              Start Your Journey
+              Start to Talk
             </h3>
             <p className="text-slate-600">
-              Begin conversations, join support circles, and access crisis
-              support whenever you need it—all completely anonymous.
+              Send messages under your username. Do not write details that can
+              identify you.
             </p>
           </div>
         </div>
